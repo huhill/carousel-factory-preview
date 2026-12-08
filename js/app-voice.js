@@ -3,14 +3,14 @@
 //  - 만든 음성은 메모리에 보관. 대본·목소리·말투가 그대로면 다시 만들지 않음 (비용 절약)
 //  - 읽은 문장을 원문과 비교해서 많이 다르면 '확인 필요' 표시
 
-import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261208140224';
-import { plainText } from './render.js?v=20261208140224';
-import { $, slides, state, touched } from './app-state.js?v=20261208140224';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261208140224';
-import { notify } from './app-ui.js?v=20261208140224';
-import { updateActions } from './app-generate.js?v=20261208140224';
-import { sameness, speak } from './providers/openai-voice.js?v=20261208140224';
-import { shortenPauses } from './voice-align.js?v=20261208140224';
+import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261208103407';
+import { plainText } from './render.js?v=20261208103407';
+import { $, slides, state, touched } from './app-state.js?v=20261208103407';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261208103407';
+import { notify } from './app-ui.js?v=20261208103407';
+import { updateActions } from './app-generate.js?v=20261208103407';
+import { sameness, speak } from './providers/openai-voice.js?v=20261208103407';
+import { shortenPauses } from './voice-align.js?v=20261208103407';
 
 const MATCH_OK = 0.9; // 이보다 덜 같으면 확인 필요
 let changed = () => {}; // 릴스 미리보기·예상 길이 다시 계산

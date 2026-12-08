@@ -1,7 +1,8 @@
 // 원문 대조: AI가 만든 글의 숫자·인용·근거 문장이 원문에 실제로 있는지 브라우저 안에서 확인 (비용 없음)
 //  - 원문 자체가 틀렸거나 뜻을 비튼 문장은 잡지 못함. "확인 필요" 표시용이고 글을 고치지는 않음
 
-import { plainText } from './render.js?v=20261208140224';
+/** 이보다 짧은 본문 장은 비어 보일 수 있어 알려줌 (공백 포함) */
+export const SHORT_TEXT = 20;
 
 const BIG = { 조: 1e12, 억: 1e8, 만: 1e4 };
 const SMALL = { 천: 1000, 백: 100 };
@@ -59,7 +60,6 @@ export function makeChecker(source) {
   const numbers = sourceNumbers(source);
   const flat = squash(source);
   return (text, evidence = null) => {
-    text = plainText(text ?? '');
     const issues = [];
     const add = (type, value) => {
       if (!issues.some((i) => i.type === type && i.value === value)) issues.push({ type, value });
@@ -82,11 +82,10 @@ export function makeChecker(source) {
 /** 글을 고쳐서 문제의 숫자·인용이 사라졌으면 그 항목은 빼고 돌려줌 */
 export function liveIssues(issues, text) {
   if (!issues?.length) return [];
-  text = plainText(text ?? '');
   const raws = new Set(numbersIn(text).map((n) => n.raw));
   const quotes = new Set(quotesIn(text));
   return issues.filter((i) => (i.type === 'number' ? raws.has(i.value) : i.type === 'quote' ? quotes.has(i.value)
-    : i.type !== 'short' && Boolean(text.trim())));
+    : i.type === 'short' ? [...(text ?? '').trim()].length < SHORT_TEXT : Boolean((text ?? '').trim())));
 }
 
 export function issueText(issues) {
@@ -95,6 +94,7 @@ export function issueText(issues) {
     numbers.length && `숫자 ${numbers.join(', ')} 원문에 없음`,
     issues.some((i) => i.type === 'quote') && '따옴표 속 문장이 원문과 다름',
     issues.some((i) => i.type === 'evidence') && '근거 문장을 원문에서 못 찾음',
+    issues.some((i) => i.type === 'short') && '글이 너무 짧음',
   ].filter(Boolean).join(' · ');
 }
 
