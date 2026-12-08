@@ -1,14 +1,14 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261208131716';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261208131716';
-import { buildComposeRequest, normalizeComposition, TONES } from './compose.js?v=20261208131716';
-import { issueText, liveIssues, makeChecker } from './fact-check.js?v=20261208131716';
-import { requestStructured } from './providers/openai-text.js?v=20261208131716';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261208131716';
-import { changed, notify } from './app-ui.js?v=20261208131716';
-import { toggleSettings } from './app-settings.js?v=20261208131716';
-import { updateActions } from './app-generate.js?v=20261208131716';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261208134747';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261208134747';
+import { buildComposeRequest, normalizeComposition } from './compose.js?v=20261208134747';
+import { issueText, liveIssues, makeChecker } from './fact-check.js?v=20261208134747';
+import { requestStructured } from './providers/openai-text.js?v=20261208134747';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261208134747';
+import { changed, notify } from './app-ui.js?v=20261208134747';
+import { toggleSettings } from './app-settings.js?v=20261208134747';
+import { updateActions } from './app-generate.js?v=20261208134747';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -19,7 +19,6 @@ export function initCompose() {
   $('composeCount').innerHTML = '<option value="auto">자동 (내용에 맞게)</option>'
     + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => i + 2)
       .map((n) => `<option value="${n}">${n}장</option>`).join('');
-  $('composeTone').innerHTML = TONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
   $('composeEffort').innerHTML = TEXT_EFFORTS.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
   $('composeEffort').value = state.settings.composeEffort ?? TEXT_MODEL.reasoning;
   $('composeEffort').addEventListener('change', () => { state.settings.composeEffort = $('composeEffort').value; saveDraft(); });
@@ -54,7 +53,6 @@ export async function runCompose() {
   const request = buildComposeRequest({
     source,
     slideCount: count === 'auto' ? 'auto' : Number(count),
-    tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
   });
   const btn = $('composeRun');
