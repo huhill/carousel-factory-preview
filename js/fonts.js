@@ -3,7 +3,7 @@
 // (구글 폰트 등은 한글을 여러 조각으로 나눠 제공하므로, 쓰는 글자를 지정해서 미리 불러와야
 //  캔버스에서 기본 폰트로 대체되지 않습니다.)
 
-import { FONTS } from './config.js?v=20261208103407';
+import { FONTS } from './config.js?v=20261208131716';
 
 export function fontById(id) {
   return FONTS.find((f) => f.id === id) ?? FONTS[0];
