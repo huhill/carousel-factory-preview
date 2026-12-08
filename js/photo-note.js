@@ -2,9 +2,9 @@
 //  - 얼굴이 전달되지 않으므로 인물을 그대로 베끼지 않고 복장·사물·분위기만 비슷해짐
 //  - 사진마다 한 번만 읽고 기억 (작업 보관·세트에도 메모가 같이 저장됨)
 
-import { TEXT_MODEL } from './config.js?v=20261208135313';
-import { addSpend } from './pricing.js?v=20261208135313';
-import { requestStructured } from './providers/openai-text.js?v=20261208135313';
+import { TEXT_MODEL } from './config.js?v=20261208140224';
+import { addSpend } from './pricing.js?v=20261208140224';
+import { requestStructured } from './providers/openai-text.js?v=20261208140224';
 
 const MAX_SIDE = 768; // 특징만 읽으면 되므로 작게 줄여 보냄
 const FIELDS = ['mood', 'objects', 'person'];
