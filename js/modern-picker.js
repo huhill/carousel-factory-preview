@@ -2,10 +2,10 @@
 // 고르기 상태: { core, heavy, none, links, pick, hint, searched }
 //   searched = AI 후보 찾기를 한 번이라도 했는지. 직접 입력만 해도 바로 고를 수 있음
 
-import { TEXT_MODEL } from './config.js?v=20261210104345';
-import { addSpend } from './pricing.js?v=20261210104345';
-import { buildLinkRequest, buildRefineRequest, LINK_RELATIONS, normalizeLinks, normalizeRefined } from './compose.js?v=20261210104345';
-import { requestStructured } from './providers/openai-text.js?v=20261210104345';
+import { TEXT_MODEL } from './config.js?v=20261210112943';
+import { addSpend } from './pricing.js?v=20261210112943';
+import { buildLinkRequest, buildRefineRequest, LINK_RELATIONS, normalizeLinks, normalizeRefined } from './compose.js?v=20261210112943';
+import { requestStructured } from './providers/openai-text.js?v=20261210112943';
 
 const HINT_PLACEHOLDER = '[무엇] 시작할 장면·사건·책과 저자\n[사실] 확실히 아는 것만 (애매한 연도·수치는 빼기)\n[연결] 같은 현상 / 흔한 생각 뒤집기 / 비유 · 어떻게 맺을지';
 
