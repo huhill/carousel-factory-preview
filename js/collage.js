@@ -1,7 +1,7 @@
 // 콜라주 썸네일: 제목에서 핵심 단어는 한 글자씩 크게, 나머지는 줄마다 한 조각으로 오려 배치합니다.
 // 모양(색·기울기·글꼴·가위질)은 seed 로만 정해져서, 같은 seed 면 언제 그려도 같은 그림이 나옵니다.
 
-import { fontById, fontStack } from './fonts.js?v=20261210104345';
+import { fontById, fontStack } from './fonts.js?v=20261210111720';
 
 /** 핵심 단어에서 제목 글꼴과 번갈아 쓰는 글꼴 */
 export const COLLAGE_FONTS = [fontById('notoserif'), fontById('blackhansans')];

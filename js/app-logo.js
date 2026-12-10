@@ -1,9 +1,9 @@
 // CTA 로고: 사용자가 올린 이미지를 정사각형 가운데로 잘라 동그랗게 만들고 줄여서 이 브라우저에 저장
 //  - 투명한 로고도 보이도록 원 안은 흰 바탕을 깔고 그 위에 로고를 그림
 
-import { loadImage } from './render.js?v=20261210104345';
-import { state, store } from './app-state.js?v=20261210104345';
-import { changed, notify } from './app-ui.js?v=20261210104345';
+import { loadImage } from './render.js?v=20261210111720';
+import { state, store } from './app-state.js?v=20261210111720';
+import { changed, notify } from './app-ui.js?v=20261210111720';
 
 const LOGO_KEY = 'cardnews.logo';
 const LOGO_SIZE = 360; // 저장 크기(px). CTA 에는 1080 기준 110px 로 그려지므로 넉넉함
