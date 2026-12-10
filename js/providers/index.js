@@ -6,7 +6,7 @@
 //   usage : 토큰 사용량(OpenAI 형식). 없으면 null → 실제 비용 표시 생략
 // sizeFor(shape)는 선택 사항이며, 비용 실측 기록을 사이즈별로 나누는 데 씁니다.
 
-import { openaiProvider } from './openai.js?v=20261210111720';
+import { openaiProvider } from './openai.js?v=20261210104345';
 
 export const PROVIDERS = {
   [openaiProvider.id]: openaiProvider,

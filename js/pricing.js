@@ -3,7 +3,7 @@
 //  - 예상 비용: 같은 모델·품질·사이즈의 실측 평균, 없으면 config 의 추정치
 //  - 누적 사용액: 이 브라우저에서 생성한 실제 비용 합계
 
-import { MODEL_PRICES, PRICE_ESTIMATE, QUALITY_OPTIONS, USD_KRW } from './config.js?v=20261210111720';
+import { MODEL_PRICES, PRICE_ESTIMATE, QUALITY_OPTIONS, USD_KRW } from './config.js?v=20261210104345';
 
 const HISTORY_KEY = 'cardnews.usageHistory.v1';
 const SPEND_KEY = 'cardnews.spend.v1';
