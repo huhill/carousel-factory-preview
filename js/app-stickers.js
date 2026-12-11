@@ -3,10 +3,10 @@
 //  - 스티커를 누르면 선택: 끌어서 이동, 오른쪽 아래 손잡이로 크기, 위쪽 ↻ 손잡이로 회전, ✕ 로 삭제 (Delete 키도 가능)
 //  - 사진처럼 메모리에만 있음 (새로고침하면 사라짐). PNG·ZIP·릴스에 함께 들어감
 
-import { DEFAULT_EFFECT, defaultLayer, hitSticker, STICKER_EFFECTS, STICKER_LAYERS, stickerSize } from './stickers.js?v=20261210112943';
-import { loadImage } from './render.js?v=20261210112943';
-import { touched } from './app-state.js?v=20261210112943';
-import { notify } from './app-ui.js?v=20261210112943';
+import { DEFAULT_EFFECT, defaultLayer, hitSticker, STICKER_EFFECTS, STICKER_LAYERS, stickerSize } from './stickers.js?v=20261211110636';
+import { loadImage } from './render.js?v=20261211110636';
+import { touched } from './app-state.js?v=20261211110636';
+import { notify } from './app-ui.js?v=20261211110636';
 
 const MAX_SIDE = 1024;
 let uid = 0;

@@ -1,15 +1,15 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261210112943';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261210112943';
-import { buildComposeRequest, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261210112943';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261210112943';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261210112943';
-import { requestStructured } from './providers/openai-text.js?v=20261210112943';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261210112943';
-import { changed, notify } from './app-ui.js?v=20261210112943';
-import { toggleSettings } from './app-settings.js?v=20261210112943';
-import { updateActions } from './app-generate.js?v=20261210112943';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261211110636';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261211110636';
+import { buildComposeRequest, KIND_LABELS, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261211110636';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261211110636';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261211110636';
+import { requestStructured } from './providers/openai-text.js?v=20261211110636';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261211110636';
+import { changed, notify } from './app-ui.js?v=20261211110636';
+import { toggleSettings } from './app-settings.js?v=20261211110636';
+import { updateActions } from './app-generate.js?v=20261211110636';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -21,6 +21,9 @@ export function initCompose() {
     + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => i + 2)
       .map((n) => `<option value="${n}">${n}장</option>`).join('');
   $('composeTone').innerHTML = TONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
+  // 기본은 AI 가 원문을 보고 판단. 판단이 틀렸을 때만 골라서 다시 구성
+  $('composeKind').innerHTML = '<option value="auto">자동 (AI가 판단)</option>'
+    + Object.entries(KIND_LABELS).map(([id, label]) => `<option value="${id}">${label}</option>`).join('');
   $('composeEffort').innerHTML = TEXT_EFFORTS.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
   $('composeEffort').value = state.settings.composeEffort ?? TEXT_MODEL.reasoning;
   $('composeEffort').addEventListener('change', () => { state.settings.composeEffort = $('composeEffort').value; saveDraft(); });
@@ -80,6 +83,7 @@ export async function runCompose() {
     tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
     modern,
+    kind: $('composeKind').value,
   });
   btn.disabled = true;
   btn.textContent = '구성 중… (수십 초 걸릴 수 있어요)';
@@ -102,7 +106,8 @@ export async function runCompose() {
       ? ` 원문 내용에 맞춰 본문을 ${count}장 대신 ${result.slides.length}장으로 줄였어요.` : '';
     const review = flagged ? ` '확인 필요' 표시가 ${flagged}곳 있으니 원문과 비교해 보세요.` : '';
     if (usd != null) {
-      notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다. (실사용 ${formatUsd(usd)} · ${formatKrw(usd)}) 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${fewer}${review}`);
+      const kindNote = $('composeKind').value === 'auto' ? ` '${KIND_LABELS[result.kind]}' 구성으로 썼어요. 다르게 쓰려면 원문 구성 창의 '글 구성'을 바꿔 다시 실행하세요.` : '';
+      notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다. (실사용 ${formatUsd(usd)} · ${formatKrw(usd)}) 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${kindNote}${fewer}${review}`);
     }
     $('composeDialog').close();
     resetLinks();
