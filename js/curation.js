@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261223154331';
-import { fontStack } from './fonts.js?v=20261223154331';
+import { hasAlpha } from './cutout.js?v=20261223160418';
+import { fontStack } from './fonts.js?v=20261223160418';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
