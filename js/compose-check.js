@@ -1,9 +1,9 @@
 // 원문으로 구성 기본 흐름: 한 번에 쓰기 (compose.js)
 // 예전에 있던 '빠진 설명 검토' 호출은 2026.12 프롬프트 교체 때 뺌 (검토가 오히려 글을 늘이고 흐리게 만듦)
 
-import { TEXT_MODEL } from './config.js?v=20261223150213';
-import { buildComposeRequest, curationToSlides } from './compose.js?v=20261223150213';
-import { requestStructured } from './providers/openai-text.js?v=20261223150213';
+import { TEXT_MODEL } from './config.js?v=20261223154331';
+import { buildComposeRequest, curationToSlides } from './compose.js?v=20261223154331';
+import { requestStructured } from './providers/openai-text.js?v=20261223154331';
 
 const spendOf = (usage) => (usage ? ((usage.input_tokens ?? 0) * TEXT_MODEL.price.input + (usage.output_tokens ?? 0) * TEXT_MODEL.price.output) / 1e6 : 0);
 

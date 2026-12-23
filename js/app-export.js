@@ -1,14 +1,14 @@
 // PNG · ZIP 다운로드
 
-import { saveDraft, slides, state } from './app-state.js?v=20261223150213';
-import { EXPORT_FORMATS, TEXT_MODEL } from './config.js?v=20261223150213';
-import { addSpend } from './pricing.js?v=20261223150213';
-import { requestStructured } from './providers/openai-text.js?v=20261223150213';
-import { plainText } from './render.js?v=20261223150213';
-import { notify } from './app-ui.js?v=20261223150213';
-import { cards, renderNow } from './app-cards.js?v=20261223150213';
-import { captionForCopy } from './app-compose.js?v=20261223150213';
-import { currentSetFile } from './app-library.js?v=20261223150213';
+import { saveDraft, slides, state } from './app-state.js?v=20261223154331';
+import { EXPORT_FORMATS, TEXT_MODEL } from './config.js?v=20261223154331';
+import { addSpend } from './pricing.js?v=20261223154331';
+import { requestStructured } from './providers/openai-text.js?v=20261223154331';
+import { plainText } from './render.js?v=20261223154331';
+import { notify } from './app-ui.js?v=20261223154331';
+import { cards, renderNow } from './app-cards.js?v=20261223154331';
+import { captionForCopy } from './app-compose.js?v=20261223154331';
+import { currentSetFile } from './app-library.js?v=20261223154331';
 
 // ── 다운로드 ───────────────────────────────────
 

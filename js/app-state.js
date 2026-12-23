@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261223150213';
+import { isPixel } from './pixel.js?v=20261223154331';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,12 +10,12 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261223150213';
-import { contrastText } from './render.js?v=20261223150213';
-import { normalizeTypo, pickedStyle } from './lettering.js?v=20261223150213';
-import { readOrigin } from './compose.js?v=20261223150213';
-import { readIssues } from './fact-check.js?v=20261223150213';
-import { fontById } from './fonts.js?v=20261223150213';
+} from './config.js?v=20261223154331';
+import { contrastText } from './render.js?v=20261223154331';
+import { normalizeTypo, pickedStyle } from './lettering.js?v=20261223154331';
+import { readOrigin } from './compose.js?v=20261223154331';
+import { readIssues } from './fact-check.js?v=20261223154331';
+import { fontById } from './fonts.js?v=20261223154331';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';

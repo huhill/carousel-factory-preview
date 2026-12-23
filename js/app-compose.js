@@ -1,16 +1,16 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223150213';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223150213';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223150213';
-import { resolveKind } from './notice.js?v=20261223150213';
-import { composeOnce } from './compose-check.js?v=20261223150213';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223150213';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223150213';
-import { $, checkedText, curationStyle, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223150213';
-import { changed, notify } from './app-ui.js?v=20261223150213';
-import { toggleSettings } from './app-settings.js?v=20261223150213';
-import { updateActions } from './app-generate.js?v=20261223150213';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223154331';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223154331';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223154331';
+import { resolveKind } from './notice.js?v=20261223154331';
+import { composeOnce } from './compose-check.js?v=20261223154331';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223154331';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223154331';
+import { $, checkedText, curationStyle, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223154331';
+import { changed, notify } from './app-ui.js?v=20261223154331';
+import { toggleSettings } from './app-settings.js?v=20261223154331';
+import { updateActions } from './app-generate.js?v=20261223154331';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -130,12 +130,14 @@ function finishCompose(data, opts, usd, effort) {
   if (opts.kind === 'curation') state.settings.curStyle = opts.curStyle;
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
   const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : opts.kind === 'curation' ? ' 항목 사진은 카드에 직접 넣어 주세요.' : '';
+  const blank = opts.kind === 'curation' ? result.slides.filter((sl) => sl.name && !sl.text.trim()).map((sl) => sl.name) : [];
+  const empty = blank.length ? ` 원문에 설명이 없는 항목은 이유를 비워 뒀어요: ${blank.join(', ')}.` : '';
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count
     ? ` 원문 내용에 맞춰 본문을 ${count}장 대신 ${result.slides.length}장으로 줄였어요.` : '';
   const review = flagged ? ` '확인 필요' 표시가 ${flagged}곳 있으니 원문과 비교해 보세요.` : '';
-  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${table}${fewer}${review}`);
+  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${table}${empty}${fewer}${review}`);
   $('composeDialog').close();
 }
 

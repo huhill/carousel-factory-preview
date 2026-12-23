@@ -129,7 +129,7 @@ const MOTION_SCRIPT = {
 
 const CURATION_TEXT = '혼자 읽기 좋은 책 추천\n1. 첫째 책 - 가 저자. 짧은 글이라 자기 전에 한 편씩 읽기 편하다.\n2. 둘째 책 - 나 저자. 그림이 많아 글이 부담스러운 날에 좋다.\n3. 셋째 책 - 다 저자. 산책 이야기라 읽고 나면 걷고 싶어진다.';
 const CURATION_REPLY = {
-  items: ['첫째 책', '둘째 책', '셋째 책'].map((name, i) => ({ evidence: [`${name} - ${'가나다'[i]} 저자`], name, reason: `${name}을 고른 이유예요.`, meta: `${'가나다'[i]} 저자` })),
+  items: ['첫째 책', '둘째 책', '셋째 책'].map((name, i) => ({ evidence: [`${name} - ${'가나다'[i]} 저자`], name, reason: i === 2 ? '' : `${name}을 고른 이유예요.`, meta: `${'가나다'[i]} 저자` })),
   list_title: '혼자 읽는 책 3권', title: '혼자 읽기 좋은\n책 3권', slides: undefined,
 };
 
@@ -923,6 +923,8 @@ const CHECKS = [
       return `${hint} → ${layouts()}`;
     };
     const auto = await compose('auto');
+    const third = doc.querySelector(`[data-id="${state.bodies[2].id}"] .msg`);
+    const blank = `${doc.body.textContent.includes('이유를 비워 뒀어요: 셋째 책.')}/${!third.hidden && third.textContent.startsWith('추천 이유가 비어')}`;
     const facts = [...doc.querySelectorAll('.fact-row')].filter((r) => !r.hidden).length;
     const picked = await compose('curA');
     doc.getElementById('composeKind').value = 'auto';
@@ -967,7 +969,7 @@ const CHECKS = [
     const job = { id: 'selftestcur', attempt: 1, createdAt: 1, status: 'queued', name: '검사', source: CURATION_TEXT, count: 'auto', tone: 'default', modern: null, needsReview: true, base: { ...base, origin: null, coverLayout: 'classic' } };
     await autoJob.startJob(job, 'sk-selftest-dummy', () => {});
     const made = job.draft ? `${job.draft.bodies.map((b) => `${b.layout}:${b.item.name}`).join('|')} 그림요청=${job.requests.map((r) => r.key).join()}` : job.error;
-    return `${guess} || ${auto} 확인필요=${facts} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
+    return `${guess} || ${auto} 확인필요=${facts} 빈이유안내=${blank} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
   }],
 ];
 
