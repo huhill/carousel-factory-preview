@@ -4,9 +4,9 @@
 //  ③ cutLettering : 단색 배경 지우고 글자만 남김 (무료)
 //  ④ readLettering : 글 모델이 그려진 글자를 다시 읽어 제목과 비교 (몇 원)
 
-import { TEXT_MODEL } from './config.js?v=20261223101506';
-import { addSpend } from './pricing.js?v=20261223101506';
-import { requestStructured } from './providers/openai-text.js?v=20261223101506';
+import { TEXT_MODEL } from './config.js?v=20261223114936';
+import { addSpend } from './pricing.js?v=20261223114936';
+import { requestStructured } from './providers/openai-text.js?v=20261223114936';
 
 /** 글자 그림은 늘 중간 품질: 높은 품질과 차이가 작고 값은 1/4 */
 export const LETTER_QUALITY = 'medium';

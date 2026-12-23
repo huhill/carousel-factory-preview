@@ -3,14 +3,14 @@
 //  - 만든 음성은 메모리에 보관. 대본·목소리·말투가 그대로면 다시 만들지 않음 (비용 절약)
 //  - 읽은 문장을 원문과 비교해서 많이 다르면 '확인 필요' 표시
 
-import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261223101506';
-import { plainText } from './render.js?v=20261223101506';
-import { $, slides, state, touched } from './app-state.js?v=20261223101506';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223101506';
-import { notify } from './app-ui.js?v=20261223101506';
-import { updateActions } from './app-generate.js?v=20261223101506';
-import { sameness, speak } from './providers/openai-voice.js?v=20261223101506';
-import { shortenPauses } from './voice-align.js?v=20261223101506';
+import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261223114936';
+import { plainText } from './render.js?v=20261223114936';
+import { $, isItemLayout, slides, state, touched } from './app-state.js?v=20261223114936';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223114936';
+import { notify } from './app-ui.js?v=20261223114936';
+import { updateActions } from './app-generate.js?v=20261223114936';
+import { sameness, speak } from './providers/openai-voice.js?v=20261223114936';
+import { shortenPauses } from './voice-align.js?v=20261223114936';
 
 const MATCH_OK = 0.9; // 이보다 덜 같으면 확인 필요
 let changed = () => {}; // 릴스 미리보기·예상 길이 다시 계산
@@ -36,6 +36,9 @@ export function defaultScript(slide) {
       .map((r) => `${oneLine(r.label)} ${oneLine((r.value ?? '').replace(/\n+/g, ', '))}`.trim());
     return rows.join('. ');
   }
+  if (isItemLayout(slide.layout)) return [slide.item?.name, slide.text].map(oneLine).filter(Boolean).join('. ');
+  // 정리 장은 제목과 이름만 이어서 읽음
+  if (slide.layout === 'curList') return [slide.text, (slide.items ?? []).map((it) => oneLine(it.name)).filter(Boolean).join(', ')].map(oneLine).filter(Boolean).join('. ');
   return oneLine(slide.text);
 }
 

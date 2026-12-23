@@ -1,15 +1,15 @@
 // 타이포그래피 썸네일: 카드 아래 글자 설정 줄 + 제목 글자 그리기 (그림은 app-generate 가 따로 만듦)
 
-import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223101506';
-import { getProvider } from './providers/index.js?v=20261223101506';
-import { contrastRatio, loadImage, plainText } from './render.js?v=20261223101506';
+import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223114936';
+import { getProvider } from './providers/index.js?v=20261223114936';
+import { contrastRatio, loadImage, plainText } from './render.js?v=20261223114936';
 import {
   bare, cutLettering, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, readLettering, TYPO_STYLES, typoColor, typoShade,
-} from './lettering.js?v=20261223101506';
-import { $, currentModel, hasContent, slides, state } from './app-state.js?v=20261223101506';
-import { changed, hideNotice, notify } from './app-ui.js?v=20261223101506';
-import { toggleSettings } from './app-settings.js?v=20261223101506';
-import { scheduleRender } from './app-cards.js?v=20261223101506';
+} from './lettering.js?v=20261223114936';
+import { $, currentModel, hasContent, slides, state, storyText } from './app-state.js?v=20261223114936';
+import { changed, hideNotice, notify } from './app-ui.js?v=20261223114936';
+import { toggleSettings } from './app-settings.js?v=20261223114936';
+import { scheduleRender } from './app-cards.js?v=20261223114936';
 
 const isTypo = (slide) => slide?.kind === 'cover' && slide.layout === 'typo';
 const coverTitle = () => plainText(state.title).trim();
@@ -35,7 +35,7 @@ export async function planCover() {
   const fixed = style === 'auto' && slot.image && picked ? picked : style;
   try {
     const plan = await planLettering({
-      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(b.text)).join(' / '), typo: { ...slot.typo, style: fixed },
+      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(storyText(b))).join(' / '), typo: { ...slot.typo, style: fixed },
     });
     // 기다리는 동안 바꾼 자리·크기·배경·칠은 지킴
     const { dx, dy, size, dark, shade, paint } = slot.typo;

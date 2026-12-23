@@ -3,11 +3,11 @@
 //  - 상태가 바뀌면 입력이 1초 멈추면 한 단계로 기록 → 타이핑·끌기는 묶여서 한 단계
 //  - 이미지는 다시 만들지 않고 메모리에 있는 것을 그대로 다시 씀 (비용 없음). 새로고침하면 기록은 사라짐
 
-import { $, makeSlot, saveDraft, state, touchListeners } from './app-state.js?v=20261223101506';
-import { scheduleRender } from './app-cards.js?v=20261223101506';
-import { renderCaption } from './app-compose.js?v=20261223101506';
-import { updateActions } from './app-generate.js?v=20261223101506';
-import { notify } from './app-ui.js?v=20261223101506';
+import { $, makeSlot, normalizeItem, saveDraft, state, touchListeners } from './app-state.js?v=20261223114936';
+import { scheduleRender } from './app-cards.js?v=20261223114936';
+import { renderCaption } from './app-compose.js?v=20261223114936';
+import { updateActions } from './app-generate.js?v=20261223114936';
+import { notify } from './app-ui.js?v=20261223114936';
 
 const LIMIT = 30;
 const WAIT = 1000; // 입력이 이만큼 멈추면 한 단계로 기록
@@ -43,7 +43,7 @@ function snapshot() {
     cover: { typo: { ...state.cover.typo }, lettering: state.cover.lettering, layout: state.cover.layout, seed: state.cover.seed, photoColor: state.cover.photoColor, credit: state.cover.credit, creditMark: state.cover.creditMark, ...slotPart(state.cover) },
     ctaSlot: { layout: state.ctaLayout, ...slotPart(state.ctaSlot) },
     bodies: state.bodies.map((b) => ({
-      id: b.id, text: b.text, layout: b.layout, credit: b.credit, creditMark: b.creditMark, textPos: b.textPos, textStyle: b.textStyle,
+      id: b.id, text: b.text, layout: b.layout, credit: b.credit, creditMark: b.creditMark, textPos: b.textPos, textStyle: b.textStyle, item: { ...b.item },
       schedule: b.schedule ? JSON.parse(JSON.stringify(b.schedule)) : b.schedule,
       ...slotPart(b),
     })),
@@ -95,6 +95,7 @@ function restore(snap) {
     b.textPos = sb.textPos ?? 'bottom';
     b.textStyle = sb.textStyle ?? 'shadow';
     b.schedule = sb.schedule ? JSON.parse(JSON.stringify(sb.schedule)) : sb.schedule;
+    b.item = normalizeItem(sb.item);
     applySlot(b, sb);
     return b;
   });

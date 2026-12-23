@@ -127,6 +127,12 @@ const MOTION_SCRIPT = {
   })),
 };
 
+const CURATION_TEXT = '혼자 읽기 좋은 책 추천\n1. 첫째 책 - 가 저자. 짧은 글이라 자기 전에 한 편씩 읽기 편하다.\n2. 둘째 책 - 나 저자. 그림이 많아 글이 부담스러운 날에 좋다.\n3. 셋째 책 - 다 저자. 산책 이야기라 읽고 나면 걷고 싶어진다.';
+const CURATION_REPLY = {
+  items: ['첫째 책', '둘째 책', '셋째 책'].map((name, i) => ({ evidence: [`${name} - ${'가나다'[i]} 저자`], name, reason: `${name}을 고른 이유예요.`, meta: `${'가나다'[i]} 저자` })),
+  list_title: '혼자 읽는 책 3권', title: '혼자 읽기 좋은\n책 3권', slides: undefined,
+};
+
 // ── 가짜 OpenAI 응답 ──
 function mockOpenAI(win) {
   win.__calls = [];
@@ -151,6 +157,7 @@ function mockOpenAI(win) {
         caption: '테스트 캡션', hashtags: ['#테스트', '해시'],
       };
       if (String(opts.body ?? '').includes('"name":"motion_reel"')) Object.assign(data, MOTION_SCRIPT);
+      if (String(opts.body ?? '').includes('"name":"curation"')) Object.assign(data, CURATION_REPLY);
       return new win.Response(JSON.stringify({
         status: 'completed',
         output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(data) }] }],
@@ -876,6 +883,79 @@ const CHECKS = [
     S.state.cover.typo = L.normalizeTypo(null);
     await pick(before);
     return `메뉴=${hidden && shown && row.hidden} 버튼=${label} 오림=${img.naturalWidth}x${img.naturalHeight} 이동=${dy} 칠=${inks.join('/')} 어둡게=${corner}`;
+  }],
+  ['큐레이션 A·B·C (가짜 응답)', async (win, doc) => {
+    const v = new URL(doc.querySelector('script[type="module"]').src).search;
+    const { resolveKind } = await import(`../js/notice.js${v}`);
+    const { appState, autoJob } = await loadHook(win);
+    const { state } = appState; mockOpenAI(win); state.apiKey = 'sk-selftest-dummy'; // 앞 검사에서 앱을 새로 띄웠으므로 다시
+    const guess = [
+      CURATION_TEXT,
+      '주말에 가기 좋은 동네책방 모음\n『가 책방』 골목 안쪽\n• 나 책방: 옥상이 있다\n• 다 책방: 밤까지 연다\n• 라 책방: 고양이가 산다',
+      '추천 도서 증정 행사\n일시: 1월 5일 오후 3시\n장소: 1층 로비\n대상: 누구나\n신청: 선착순 20명',
+      '1. 왕은 배를 띄웠다.\n2. 배는 돌아오지 않았다.\n3. 사람들은 기다렸다.',
+      '이 책은 추천할 만한 책이 아니라는 말을 들었다. 그래도 그는 끝까지 읽었다.',
+    ].map((t) => resolveKind('auto', t)).join(',');
+    const layouts = () => [...doc.querySelectorAll('.slide-card .layout-select')].filter((x) => !x.hidden).map((x) => x.value).join(',');
+    const compose = async (kind) => {
+      doc.getElementById('composeOpen').click();
+      doc.getElementById('composeModern').checked = false;
+      doc.getElementById('composeModern').dispatchEvent(new win.Event('change'));
+      doc.getElementById('composeSource').value = CURATION_TEXT;
+      doc.getElementById('composeKind').value = kind;
+      doc.getElementById('composeSource').dispatchEvent(new win.Event('input'));
+      const hint = doc.getElementById('composeLength').textContent;
+      doc.getElementById('composeRun').click();
+      for (let i = 0; i < 100 && doc.getElementById('composeDialog').open; i++) await sleep(50);
+      await settle(win, 500);
+      return `${hint} → ${layouts()}`;
+    };
+    const auto = await compose('auto');
+    const facts = [...doc.querySelectorAll('.fact-row')].filter((r) => !r.hidden).length;
+    const picked = await compose('curA');
+    doc.getElementById('composeKind').value = 'auto';
+    // 한 장에서 바꾸면 항목 장 모두
+    const first = doc.querySelector(`[data-id="${state.bodies[0].id}"]`);
+    const sel = first.querySelector('.layout-select');
+    sel.value = 'curB';
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 400);
+    const all = layouts();
+    // 사진: 넣기 전후 그림이 달라지고, AI 그림 버튼은 없음
+    const cv = first.querySelector('canvas');
+    const before = await hashCanvas(cv);
+    const dt = new win.DataTransfer();
+    dt.items.add(await testPng(win, 400, 600, '#2e7d32'));
+    const file = first.querySelector('[data-act="upload"] input');
+    file.files = dt.files;
+    file.dispatchEvent(new win.Event('change'));
+    await settle(win, 700);
+    const photo = before !== await hashCanvas(cv) && !first.querySelector('.item-fit').hidden && !first.querySelector('.zoom-row').hidden;
+    const ai = appState.slides().filter((s) => appState.drawsImage(s)).length;
+    // 이름을 고치면 정리 장도 같이 바뀜
+    const list = doc.querySelector(`[data-id="${state.bodies.at(-1).id}"] canvas`);
+    const listBefore = await hashCanvas(list);
+    const ed = await startEditing(win, first);
+    const field = ed.value;
+    ed.value = '새 이름';
+    ed.dispatchEvent(new win.Event('input'));
+    await settle(win, 400);
+    ed.dispatchEvent(new win.Event('blur'));
+    await settle(win, 300);
+    const synced = listBefore !== await hashCanvas(list);
+    const saved = appState.draftData().bodies.map((b) => `${b.layout}:${b.item?.name ?? ''}`).join('|');
+    // 저장한 글을 다시 읽어도 이름·정보·모양이 그대로
+    const kept = appState.draftData().bodies.map((b) => JSON.stringify([b.layout, b.item])).join();
+    appState.loadDraft();
+    const restored = kept === appState.draftData().bodies.map((b) => JSON.stringify([b.layout, b.item])).join();
+    doc.querySelector('.add-slide').click();
+    await settle(win, 400);
+    const added = layouts();
+    const base = JSON.parse(JSON.stringify(appState.draftData()));
+    const job = { id: 'selftestcur', attempt: 1, createdAt: 1, status: 'queued', name: '검사', source: CURATION_TEXT, count: 'auto', tone: 'default', modern: null, needsReview: true, base: { ...base, origin: null, coverLayout: 'classic' } };
+    await autoJob.startJob(job, 'sk-selftest-dummy', () => {});
+    const made = job.draft ? `${job.draft.bodies.map((b) => `${b.layout}:${b.item.name}`).join('|')} 그림요청=${job.requests.map((r) => r.key).join()}` : job.error;
+    return `${guess} || ${auto} 확인필요=${facts} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
   }],
 ];
 

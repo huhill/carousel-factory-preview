@@ -1,16 +1,16 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223101506';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223101506';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223101506';
-import { resolveKind } from './notice.js?v=20261223101506';
-import { composeOnce } from './compose-check.js?v=20261223101506';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223101506';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223101506';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223101506';
-import { changed, notify } from './app-ui.js?v=20261223101506';
-import { toggleSettings } from './app-settings.js?v=20261223101506';
-import { updateActions } from './app-generate.js?v=20261223101506';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223114936';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223114936';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223114936';
+import { resolveKind } from './notice.js?v=20261223114936';
+import { composeOnce } from './compose-check.js?v=20261223114936';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223114936';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223114936';
+import { $, checkedText, curationStyle, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223114936';
+import { changed, notify } from './app-ui.js?v=20261223114936';
+import { toggleSettings } from './app-settings.js?v=20261223114936';
+import { updateActions } from './app-generate.js?v=20261223114936';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -22,8 +22,9 @@ export function initCompose() {
     + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => i + 2)
       .map((n) => `<option value="${n}">${n}장</option>`).join('');
   $('composeTone').innerHTML = TONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
-  // 자동: 행사·공지 글이면 공지 지시문(일정 장 있음), 나머지는 이야기 지시문
-  $('composeKind').innerHTML = `<option value="auto">자동 (내용에 맞게)</option><option value="story">이야기</option><option value="notice">${KIND_LABELS.notice}</option>`;
+  // 자동: 골라 소개하는 목록 글이면 큐레이션, 행사·공지 글이면 공지 지시문(일정 장 있음), 나머지는 이야기 지시문
+  $('composeKind').innerHTML = `<option value="auto">자동 (내용에 맞게)</option><option value="story">이야기</option><option value="notice">${KIND_LABELS.notice}</option>`
+    + ['A', 'B', 'C'].map((x) => `<option value="cur${x}">큐레이션 ${x}</option>`).join('');
   $('composeEffort').innerHTML = TEXT_EFFORTS.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
   $('composeEffort').value = state.settings.composeEffort ?? TEXT_MODEL.reasoning;
   $('composeEffort').addEventListener('change', () => { state.settings.composeEffort = $('composeEffort').value; saveDraft(); });
@@ -44,8 +45,8 @@ export function initCompose() {
 }
 
 const updateLength = () => {
-  const { source, kind, allowSchedule } = readOpts();
-  const how = kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
+  const { source, kind, allowSchedule, curStyle } = readOpts();
+  const how = kind === 'curation' ? ` · 큐레이션 ${curStyle.slice(-1)}로 만들어요 (항목마다 한 장 + 정리 장)` : kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
   $('composeLength').textContent = `${[...source].length.toLocaleString('ko-KR')}자${how}`;
 };
 const showError = (text) => { $('composeError').textContent = text; $('composeError').hidden = false; };
@@ -55,13 +56,16 @@ function readOpts() {
   const count = $('composeCount').value;
   const source = $('composeSource').value.trim();
   const modern = pickedModern(links);
+  const pick = $('composeKind').value;
+  const chosen = isItemLayout(pick); // 큐레이션 A·B·C 를 직접 고름
   return {
     source,
     slideCount: count === 'auto' ? 'auto' : Number(count),
     tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
     modern,
-    kind: resolveKind($('composeKind').value, source, modern),
+    kind: resolveKind(chosen ? 'curation' : pick, source, modern),
+    curStyle: chosen ? pick : curationStyle(),
   };
 }
 
@@ -74,7 +78,7 @@ function needsApiKey() {
   return true;
 }
 
-const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.trim() || b.schedule.rows.some((r) => r.value.trim()));
+const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.trim() || b.item.name.trim() || b.schedule.rows.some((r) => r.value.trim()));
 
 export async function runCompose() {
   $('composeError').hidden = true;
@@ -123,8 +127,9 @@ function finishCompose(data, opts, usd, effort) {
   if (result.insufficient || !result.slides.length) {
     throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
   }
+  if (opts.kind === 'curation') state.settings.curStyle = opts.curStyle;
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
-  const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : '';
+  const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : opts.kind === 'curation' ? ' 항목 사진은 카드에 직접 넣어 주세요.' : '';
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count
@@ -161,16 +166,20 @@ function renderLinks() {
 
 /** AI 가 준 글을 원문과 대조해 장마다 확인할 곳을 찾음 (화면은 바꾸지 않음) */
 export function checkComposition(result, source = '') {
-  const check = source ? makeChecker(source) : () => [];
+  // 큐레이션의 '책 5권'처럼 항목을 센 숫자는 원문에 없어도 됨
+  const picks = String(result.slides.filter((sl) => isItemLayout(sl.layout)).length || '');
+  const compare = source ? makeChecker(source) : () => [];
+  const check = (...args) => compare(...args).filter((i) => !(picks && i.type === 'number' && i.value === picks));
   const titleAlts = [...new Set([result.title, ...(result.titleAlternatives ?? [])].filter(Boolean))];
   const ctaAlts = result.cta ? [...new Set([result.cta, ...(result.ctaAlternatives ?? [])])] : [];
   return {
     titleAlts,
     ctaAlts,
     bodies: result.slides.map((sl) => {
-      const text = checkedText({ kind: 'body', layout: sl.layout, text: sl.text, schedule: { rows: sl.rows, captions: sl.captions.join('\n') } });
+      const text = checkedText({ kind: 'body', layout: sl.layout, text: sl.text, item: { name: sl.name ?? '', meta: sl.meta ?? '' }, schedule: { rows: sl.rows, captions: sl.captions.join('\n') } });
+      if (sl.layout === 'curList') return check(text);
       const issues = check(text, sl.evidence);
-      return sl.layout !== 'schedule' && [...sl.text].length < SHORT_TEXT ? [...issues, { type: 'short', value: '' }] : issues;
+      return sl.layout !== 'schedule' && !isItemLayout(sl.layout) && [...sl.text].length < SHORT_TEXT ? [...issues, { type: 'short', value: '' }] : issues;
     }),
     // 후보를 바꿔 끼워도 그 타이틀에 있는 문제만 보이도록 후보 전체를 한꺼번에 검사
     cover: titleAlts.flatMap((t) => check(t)),
@@ -191,7 +200,7 @@ export function applyComposition(result, source = '') {
   state.ctaAlts = check.ctaAlts;
   state.bodies = result.slides.map((sl) => makeBody(sl.text, sl.layout, sl.layout === 'schedule'
     ? { rows: sl.rows, captions: sl.captions.join('\n') }
-    : null));
+    : null, '', sl));
   state.bodies.forEach((b, i) => { b.check = check.bodies[i]; });
   state.cover.check = check.cover;
   state.ctaSlot.check = check.cta;

@@ -1,7 +1,7 @@
 // 모션그래픽 릴스 2단계: 소품 시트(초록 배경에 4개씩) 그리기 → 조각으로 나누기, 빈 배경 그리기
 
-import { removeFlat, removeGreen } from './cutout.js?v=20261223101506';
-import { loadImage } from './render.js?v=20261223101506';
+import { removeFlat, removeGreen } from './cutout.js?v=20261223114936';
+import { loadImage } from './render.js?v=20261223114936';
 
 const COLS = 2;
 const ROWS = 2;

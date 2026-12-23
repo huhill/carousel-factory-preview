@@ -1,13 +1,14 @@
 // 캔버스 렌더러: 슬라이드 하나를 지정 해상도로 그립니다.
 // 모든 수치는 1080px 기준으로 잡고 짧은 변 길이에 비례해 축소/확대합니다.
 
-import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261223101506';
-import { fontStack } from './fonts.js?v=20261223101506';
-import { isPixel } from './pixel.js?v=20261223101506';
-import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261223101506';
-import { paintedLettering } from './letter-paint.js?v=20261223101506';
-import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261223101506';
-import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261223101506';
+import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261223114936';
+import { fontStack } from './fonts.js?v=20261223114936';
+import { isPixel } from './pixel.js?v=20261223114936';
+import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261223114936';
+import { paintedLettering } from './letter-paint.js?v=20261223114936';
+import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261223114936';
+import { drawCuration } from './curation.js?v=20261223114936';
+import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261223114936';
 
 /** 이번 렌더의 색: config 의 브랜드 색 + 설정에서 바꾼 색 */
 let C = { ...BRAND.colors };
@@ -172,6 +173,13 @@ function drawSlide(canvas, slide, { width, height, logo, bodyImages, fonts }) {
   if (slide.kind === 'cover') return drawCoverLayout(ctx, width, height, s, fonts, slide);
   if (slide.kind === 'body' && slide.layout === 'schedule') {
     return drawSchedule(ctx, width, height, s, fonts, slide);
+  }
+  if (slide.kind === 'body' && slide.item && slide.layout.startsWith('cur')) {
+    return drawCuration(ctx, width, height, s, fonts, { ...slide, useImage: bodyImages }, {
+      C, exporting, photoFx, tallBottom: tallBottom(width, height, s), zoomMin: ZOOM_MIN, zoomMax: ZOOM_MAX,
+      setFont, fitText, drawLines, addTextBox, drawImageCover, drawCredit, textLayer, contrastText, contrastRatio,
+      setFrame: (f) => { imageFrame = f; },
+    });
   }
   if (slide.kind === 'body' && slide.layout === 'image') {
     return drawImageEmphasis(ctx, width, height, s, fonts, { ...slide, useImage: bodyImages });

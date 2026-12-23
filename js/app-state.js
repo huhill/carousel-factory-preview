@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261223101506';
+import { isPixel } from './pixel.js?v=20261223114936';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,12 +10,12 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261223101506';
-import { contrastText } from './render.js?v=20261223101506';
-import { normalizeTypo, pickedStyle } from './lettering.js?v=20261223101506';
-import { readOrigin } from './compose.js?v=20261223101506';
-import { readIssues } from './fact-check.js?v=20261223101506';
-import { fontById } from './fonts.js?v=20261223101506';
+} from './config.js?v=20261223114936';
+import { contrastText } from './render.js?v=20261223114936';
+import { normalizeTypo, pickedStyle } from './lettering.js?v=20261223114936';
+import { readOrigin } from './compose.js?v=20261223114936';
+import { readIssues } from './fact-check.js?v=20261223114936';
+import { fontById } from './fonts.js?v=20261223114936';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';
@@ -45,12 +45,22 @@ export const normalizeSchedule = (sc) => ({
   captions: sc?.captions ?? '',
   rows: (sc?.rows ?? []).map((r) => ({ label: r.label ?? '', value: r.value ?? '' })),
 });
-export const makeBody = (text = '', layout = SLIDE_LAYOUTS[0].id, schedule = null, credit = '') => ({
-  ...makeSlot(`body-${++uid}`), text, layout: layoutById(layout).id, schedule: normalizeSchedule(schedule), credit,
+/** 큐레이션 항목: 이름 · 짧은 정보 · 사진 놓는 방법 (추천 이유는 본문 text 를 그대로 씀) */
+export const normalizeItem = (it) => ({
+  name: typeof it?.name === 'string' ? it.name : '',
+  meta: typeof it?.meta === 'string' ? it.meta : '',
+  fit: ['cover', 'contain'].includes(it?.fit) ? it.fit : 'auto',
+});
+export const isItemLayout = (id) => Boolean(layoutById(id).item);
+/** 이 세트의 큐레이션 모양: 항목 장이 쓰는 것, 없으면 마지막에 고른 것 */
+export const curationStyle = () => state.bodies.find((b) => isItemLayout(b.layout))?.layout
+  ?? (isItemLayout(state.settings.curStyle) ? state.settings.curStyle : 'curC');
+export const makeBody = (text = '', layout = SLIDE_LAYOUTS[0].id, schedule = null, credit = '', item = null) => ({
+  ...makeSlot(`body-${++uid}`), text, layout: layoutById(layout).id, schedule: normalizeSchedule(schedule), item: normalizeItem(item), credit,
   textPos: 'bottom', textStyle: 'shadow', creditMark: true,
 });
 /** 출처 표기를 넣을 수 있는 형식 */
-export const CREDIT_LAYOUTS = ['basic', 'emphasis', 'image'];
+export const CREDIT_LAYOUTS = ['basic', 'emphasis', 'image', 'curA', 'curB', 'curC'];
 export const MAX_SCHEDULE_ROWS = 10;
 export const COLOR_SWATCHES = ['#D9583B', '#E83000', '#028BCC', '#1D1D1F'];
 
@@ -92,7 +102,7 @@ export function loadDraft() {
     state.ctaAlts = Array.isArray(draft.ctaAlts) ? draft.ctaAlts.filter((t) => typeof t === 'string') : [];
     state.fileKeys = draft.fileKeys && typeof draft.fileKeys === 'object' ? draft.fileKeys : {};
     // 예전 저장 형식(문자열 배열)도 읽을 수 있게
-    state.bodies = (draft.bodies ?? []).map((b) => (typeof b === 'string' ? makeBody(b) : Object.assign(makeBody(b.text ?? '', b.layout, b.schedule, b.credit ?? ''), {
+    state.bodies = (draft.bodies ?? []).map((b) => (typeof b === 'string' ? makeBody(b) : Object.assign(makeBody(b.text ?? '', b.layout, b.schedule, b.credit ?? '', b.item), {
       textPos: ['top', 'middle', 'bottom'].includes(b.textPos) ? b.textPos : 'bottom',
       textStyle: b.textStyle === 'band' ? 'band' : 'shadow',
       creditMark: b.creditMark !== false,
@@ -151,6 +161,7 @@ export function draftData() {
     fileKeys: state.fileKeys,
     bodies: state.bodies.map((b) => ({
       text: b.text, layout: b.layout, schedule: b.schedule, credit: b.credit, creditMark: b.creditMark, textPos: b.textPos, textStyle: b.textStyle, check: b.check,
+      ...(b.layout.startsWith('cur') || b.item.name || b.item.meta ? { item: b.item } : {}),
     })),
     sizePreset: state.sizePreset,
     customW: state.customW,
@@ -192,6 +203,10 @@ export function currentSize() {
 
 export function slides() {
   const total = state.bodies.length + 2;
+  // 큐레이션 항목끼리의 번호와 목차 (정리 장도 같은 목록을 씀)
+  const itemBodies = state.bodies.filter((b) => isItemLayout(b.layout));
+  const items = itemBodies.map((b) => ({ ...b.item, image: b.image, focus: b.focus }));
+  const style = curationStyle();
   return [
     {
       kind: 'cover', slot: state.cover, label: '#1 썸네일', layout: state.cover.layout, seed: state.cover.seed, photoColor: state.cover.photoColor, credit: state.cover.credit, creditMark: state.cover.creditMark,
@@ -201,6 +216,7 @@ export function slides() {
       kind: 'body', slot: b, label: `#${i + 2} ${layoutById(b.layout).label}`, layout: b.layout,
       text: b.text, credit: b.credit, creditMark: b.creditMark, schedule: b.schedule, image: b.image, focus: b.focus, index: i + 2, total,
       textPos: b.textPos ?? 'bottom', textStyle: b.textStyle ?? 'shadow',
+      ...(b.layout.startsWith('cur') ? { item: b.item, items, no: itemBodies.indexOf(b) + 1, style } : {}),
     })),
     {
       kind: 'cta', slot: state.ctaSlot, label: `#${total} CTA`, layout: state.ctaLayout, text: state.cta, account: state.ctaAccount,
@@ -212,6 +228,7 @@ export function slides() {
 /** 원문 대조에 쓰는 그 장의 글 전체 */
 export function checkedText(slide) {
   if (slide.kind === 'cover') return slide.title;
+  if (isItemLayout(slide.layout) && slide.item) return [slide.item.name, slide.text, slide.item.meta].filter(Boolean).join('\n');
   if (slide.layout !== 'schedule') return slide.text;
   return [...slide.schedule.rows.flatMap((r) => [r.label, r.value]), slide.schedule.captions].join('\n');
 }
@@ -223,14 +240,21 @@ export const canHoldImage = (slide) =>
 /** 이 장을 그릴 때 이미지를 쓰는지. 직접 넣은 사진은 '본문 장에도 이미지 넣기'와 관계없이 사용 */
 export const usesImage = (slide) =>
   canHoldImage(slide)
-  && (slide.kind === 'cover' || state.settings.bodyImages || slide.slot.source === 'upload');
+  && (slide.kind === 'cover' || !layoutById(slide.layout).photoOnly || Boolean(slide.slot.image))
+  && (slide.kind === 'cover' || state.settings.bodyImages || slide.slot.source === 'upload' || layoutById(slide.layout).photoOnly);
+
+/** AI 그림을 만들 장인지 (큐레이션 항목은 실제 사진만 쓰므로 그리지 않음) */
+export const drawsImage = (slide) => usesImage(slide) && (slide.kind === 'cover' || !layoutById(slide.layout).photoOnly);
+
+/** 그림·글자 디자인 요청에 넣는 그 장의 내용 */
+export const storyText = (b) => (isItemLayout(b.layout) ? [b.item?.name, b.text].filter(Boolean).join(': ') : b.text);
 
 export const isUploaded = (slide) => slide.slot.source === 'upload' && Boolean(slide.slot.image);
 
 export function hasContent(slide) {
   if (slide.kind === 'cover') return state.title.trim() !== '';
   if (slide.layout === 'schedule') return slide.schedule.rows.some((r) => r.label.trim() || r.value.trim());
-  return slide.text.trim() !== '';
+  return slide.text.trim() !== '' || Boolean(isItemLayout(slide.layout) && slide.item?.name.trim());
 }
 
 export const currentModel = () => state.settings.model || IMAGE_DEFAULTS.model;

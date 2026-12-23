@@ -1,9 +1,9 @@
 // 장 관리: 추가 · 삭제 · 순서 끌기 · 형식 변경 · 일정 공지 편집
 
-import { MAX_BODY_COUNT, SCHEDULE_DEFAULTS } from './config.js?v=20261223101506';
-import { $, COLOR_SWATCHES, layoutById, makeBody, MAX_SCHEDULE_ROWS, saveDraft, slides, state } from './app-state.js?v=20261223101506';
-import { changed } from './app-ui.js?v=20261223101506';
-import { cards, renderNow } from './app-cards.js?v=20261223101506';
+import { MAX_BODY_COUNT, SCHEDULE_DEFAULTS } from './config.js?v=20261223114936';
+import { $, COLOR_SWATCHES, curationStyle, isItemLayout, layoutById, makeBody, MAX_SCHEDULE_ROWS, saveDraft, slides, state } from './app-state.js?v=20261223114936';
+import { changed } from './app-ui.js?v=20261223114936';
+import { cards, renderNow } from './app-cards.js?v=20261223114936';
 
 export function openScheduleEditor(body) {
   renderScheduleEditor($('scheduleEditor'), body);
@@ -13,6 +13,11 @@ export function openScheduleEditor(body) {
 
 export function setBodyLayout(body, layout) {
   body.layout = layoutById(layout).id;
+  // 큐레이션 A·B·C 는 세트가 한 모양이어야 하므로, 한 장에서 바꾸면 항목 장 모두 같이 바꿈
+  if (isItemLayout(body.layout)) {
+    state.settings.curStyle = body.layout;
+    for (const b of state.bodies) if (isItemLayout(b.layout)) b.layout = body.layout;
+  }
   if (body.layout === 'schedule' && !body.schedule.rows.length) {
     body.schedule.rows = SCHEDULE_DEFAULTS.labels.map((label) => ({ label, value: '' }));
   }
@@ -22,14 +27,18 @@ export function setBodyLayout(body, layout) {
 
 export function addBodySlide() {
   if (state.bodies.length >= MAX_BODY_COUNT) return;
-  const body = makeBody();
-  state.bodies.push(body);
+  // 큐레이션 세트면 항목 장을 정리 장 앞에
+  const list = state.bodies.findIndex((b) => b.layout === 'curList');
+  const at = list < 0 ? state.bodies.length : list;
+  const item = isItemLayout(state.bodies[at - 1]?.layout ?? '');
+  const body = makeBody('', item ? curationStyle() : undefined);
+  state.bodies.splice(item ? at : state.bodies.length, 0, body);
   changed();
   // 새 장이 그려진 뒤 바로 입력 시작
   setTimeout(() => {
     const card = cards.get(body.id);
     card?.root.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    card?.startEdit('text');
+    card?.startEdit(item ? 'name' : 'text');
   }, 60);
 }
 

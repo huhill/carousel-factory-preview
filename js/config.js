@@ -126,6 +126,17 @@ export const SLIDE_LAYOUTS = [
   { id: 'schedule', label: '일정 공지', limit: null, hint: '항목·일정 표 + 캡션 · AI 이미지 없음', noImage: true },
   // 원문 구성(AI)은 이 형식을 고르지 않음 (manual: true)
   { id: 'image', label: '이미지 강조형', limit: 80, hint: '이미지가 꽉 차고 글자는 위·가운데·아래에', manual: true },
+  // 큐레이션: 한 장에 항목 하나 (번호·사진·이름·이유·정보). photoOnly = AI 그림 없이 직접 넣은 사진만
+  { id: 'curA', label: '큐레이션 A', limit: null, hint: '큰 사진 + 번호·이름·이유', manual: true, photoOnly: true, item: true },
+  { id: 'curB', label: '큐레이션 B', limit: null, hint: '포인트 색 바탕 + 큰 번호', manual: true, photoOnly: true, item: true },
+  { id: 'curC', label: '큐레이션 C', limit: null, hint: '큰 이름 + 목차', manual: true, photoOnly: true, item: true },
+  { id: 'curList', label: '큐레이션 정리', limit: null, hint: '항목 전체 목록 (자동으로 채워짐)', manual: true, noImage: true },
+];
+/** 큐레이션 항목 장에서 사진을 놓는 방법 */
+export const ITEM_FITS = [
+  { id: 'auto', label: '사진 자동' },          // 배경 없는 PNG·세로 사진은 통째로, 나머지는 꽉 차게
+  { id: 'cover', label: '사진 꽉 차게' },
+  { id: 'contain', label: '사진 전체 보기' },
 ];
 // 이미지 강조형 글자 위치·처리
 export const IMAGE_TEXT_POS = [
