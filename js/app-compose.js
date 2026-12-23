@@ -1,15 +1,16 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222164338';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222164338';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222164338';
-import { composeOnce } from './compose-check.js?v=20261222164338';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222164338';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222164338';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222164338';
-import { changed, notify } from './app-ui.js?v=20261222164338';
-import { toggleSettings } from './app-settings.js?v=20261222164338';
-import { updateActions } from './app-generate.js?v=20261222164338';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223101506';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223101506';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223101506';
+import { resolveKind } from './notice.js?v=20261223101506';
+import { composeOnce } from './compose-check.js?v=20261223101506';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223101506';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223101506';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223101506';
+import { changed, notify } from './app-ui.js?v=20261223101506';
+import { toggleSettings } from './app-settings.js?v=20261223101506';
+import { updateActions } from './app-generate.js?v=20261223101506';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -21,8 +22,8 @@ export function initCompose() {
     + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => i + 2)
       .map((n) => `<option value="${n}">${n}장</option>`).join('');
   $('composeTone').innerHTML = TONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
-  // 기본은 이야기 글. 행사·공지·제품만 따로 골라 예전 공지 지시문으로 씀
-  $('composeKind').innerHTML = `<option value="auto">이야기 (기본)</option><option value="notice">${KIND_LABELS.notice}</option>`;
+  // 자동: 행사·공지 글이면 공지 지시문(일정 장 있음), 나머지는 이야기 지시문
+  $('composeKind').innerHTML = `<option value="auto">자동 (내용에 맞게)</option><option value="story">이야기</option><option value="notice">${KIND_LABELS.notice}</option>`;
   $('composeEffort').innerHTML = TEXT_EFFORTS.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
   $('composeEffort').value = state.settings.composeEffort ?? TEXT_MODEL.reasoning;
   $('composeEffort').addEventListener('change', () => { state.settings.composeEffort = $('composeEffort').value; saveDraft(); });
@@ -30,6 +31,7 @@ export function initCompose() {
   // 원문이 바뀌면 찾은 후보는 다시 (적어 둔 직접 입력 방향은 남김)
   source.addEventListener('input', () => { updateLength(); if (hasChoice(links)) resetLinks(); });
   $('composeModern').addEventListener('change', resetLinks);
+  for (const id of ['composeKind', 'composeSchedule', 'composeModern']) $(id).addEventListener('change', updateLength);
   $('composeOpen').addEventListener('click', () => {
     $('composeError').hidden = true;
     updateLength();
@@ -41,19 +43,25 @@ export function initCompose() {
   $('composeRun').addEventListener('click', runCompose);
 }
 
-const updateLength = () => { $('composeLength').textContent = `${[...$('composeSource').value].length.toLocaleString('ko-KR')}자`; };
+const updateLength = () => {
+  const { source, kind, allowSchedule } = readOpts();
+  const how = kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
+  $('composeLength').textContent = `${[...source].length.toLocaleString('ko-KR')}자${how}`;
+};
 const showError = (text) => { $('composeError').textContent = text; $('composeError').hidden = false; };
 const spendText = (usd) => (usd != null ? ` (이번 요청 비용 ${formatKrw(usd)})` : '');
 
 function readOpts() {
   const count = $('composeCount').value;
+  const source = $('composeSource').value.trim();
+  const modern = pickedModern(links);
   return {
-    source: $('composeSource').value.trim(),
+    source,
     slideCount: count === 'auto' ? 'auto' : Number(count),
     tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
-    modern: pickedModern(links),
-    kind: $('composeKind').value,
+    modern,
+    kind: resolveKind($('composeKind').value, source, modern),
   };
 }
 
@@ -116,12 +124,13 @@ function finishCompose(data, opts, usd, effort) {
     throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
   }
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
+  const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : '';
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count
     ? ` 원문 내용에 맞춰 본문을 ${count}장 대신 ${result.slides.length}장으로 줄였어요.` : '';
   const review = flagged ? ` '확인 필요' 표시가 ${flagged}곳 있으니 원문과 비교해 보세요.` : '';
-  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${fewer}${review}`);
+  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${table}${fewer}${review}`);
   $('composeDialog').close();
 }
 

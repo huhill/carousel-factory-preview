@@ -1,12 +1,12 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261222164338';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, SLIDE_LAYOUTS } from './config.js?v=20261222164338';
-import { formatKrw, formatUsd } from './pricing.js?v=20261222164338';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261222164338';
-import { loadGlyphs } from './fonts.js?v=20261222164338';
-import { COLLAGE_FONTS } from './collage.js?v=20261222164338';
-import { isPixel } from './pixel.js?v=20261222164338';
+import { issueText, liveIssues } from './fact-check.js?v=20261223101506';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, SLIDE_LAYOUTS } from './config.js?v=20261223101506';
+import { formatKrw, formatUsd } from './pricing.js?v=20261223101506';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261223101506';
+import { loadGlyphs } from './fonts.js?v=20261223101506';
+import { COLLAGE_FONTS } from './collage.js?v=20261223101506';
+import { isPixel } from './pixel.js?v=20261223101506';
 import {
   touched,
   $,
@@ -29,17 +29,17 @@ import {
   toneBase,
   UPSCALE_WARN,
   usesImage,
-} from './app-state.js?v=20261222164338';
-import { changed, notify } from './app-ui.js?v=20261222164338';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261222164338';
-import { hasFiles, setUploadedImage } from './app-media.js?v=20261222164338';
-import { clearLogo, setLogo } from './app-logo.js?v=20261222164338';
-import { drawStickers } from './stickers.js?v=20261222164338';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261222164338';
-import { pickPiece } from './letter-paint.js?v=20261222164338';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261222164338';
-import { generate, updateActions } from './app-generate.js?v=20261222164338';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261222164338';
+} from './app-state.js?v=20261223101506';
+import { changed, notify } from './app-ui.js?v=20261223101506';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261223101506';
+import { hasFiles, setUploadedImage } from './app-media.js?v=20261223101506';
+import { clearLogo, setLogo } from './app-logo.js?v=20261223101506';
+import { drawStickers } from './stickers.js?v=20261223101506';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261223101506';
+import { pickPiece } from './letter-paint.js?v=20261223101506';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261223101506';
+import { generate, updateActions } from './app-generate.js?v=20261223101506';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261223101506';
 
 // ── 미리보기 ───────────────────────────────────
 
@@ -385,7 +385,7 @@ export function createCard(slot) {
   });
 
   // 사진 위치·크기 맞추기
-  //  - 마우스: 사진 위에서 끌어서 이동, 휠로 확대/축소, 더블클릭하면 처음 상태로
+  //  - 마우스: 사진 위에서 끌어서 이동, Ctrl+휠로 확대/축소(그냥 휠은 화면 스크롤), 더블클릭하면 처음 상태로
   //  - 터치: '위치 조정'을 켠 동안 한 손가락으로 이동, 두 손가락으로 확대/축소
   //  - 공통: 카드 아래 '크기' 슬라이더
   const canvas = card.canvas;
@@ -537,6 +537,7 @@ export function createCard(slot) {
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return; // 지나가며 스크롤할 때 그림 크기가 바뀌지 않게
     if (onLetters(toCanvas(e))) {
       e.preventDefault();
       setTypo({ size: Math.min(1.8, Math.max(0.4, slot.typo.size * Math.exp(-e.deltaY * 0.001))) });
@@ -796,7 +797,7 @@ export function updateCard(card, slide) {
   card.adjust.textContent = card.adjusting ? '완료' : '위치 조정';
   card.adjust.classList.toggle('active', card.adjusting);
   card.root.classList.toggle('adjusting', card.adjusting);
-  card.canvas.title = canAdjust && !isTouchDevice() ? '끌어서 위치 · 휠로 크기 조정 · 더블클릭하면 처음 상태로' : '';
+  card.canvas.title = canAdjust && !isTouchDevice() ? '끌어서 위치 · Ctrl+휠로 크기 조정 · 더블클릭하면 처음 상태로' : '';
 
   let msg = '';
   let cls = '';

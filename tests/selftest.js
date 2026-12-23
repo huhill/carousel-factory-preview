@@ -286,10 +286,20 @@ const CHECKS = [
     zoom.dispatchEvent(new win.Event('input'));
     await settle(win, 200);
     const pct = card.querySelector('.zoom-row output').textContent;
+    // 그냥 휠은 화면 스크롤(그림 그대로), Ctrl+휠만 크기 조정
+    const canvas = card.querySelector('canvas');
+    const box = canvas.getBoundingClientRect();
+    const roll = async (ctrlKey) => {
+      const e = new win.WheelEvent('wheel', { deltaY: 200, ctrlKey, clientX: box.left + box.width / 2, clientY: box.top + box.height * 0.25, bubbles: true, cancelable: true });
+      canvas.dispatchEvent(e);
+      await settle(win, 200);
+      return `${card.querySelector('.zoom-row output').textContent}${e.defaultPrevented ? '' : '(스크롤)'}`;
+    };
+    const wheel = `${await roll(false)},${await roll(true)}`;
     card.querySelector('[data-act="clear"]').click();
     await settle(win, 200);
     const back = !card.querySelector('[data-act="upload"]').hidden;
-    return `swap=${swapped} usage=${usage} tone=${base} zoom=${pct} back=${back}`;
+    return `swap=${swapped} usage=${usage} tone=${base} zoom=${pct} 휠=${wheel} back=${back}`;
   }],
   ['순서 끌어서 바꾸기', async (win, doc) => {
     const a = doc.querySelector('[data-id="body-1"]');
@@ -365,6 +375,26 @@ const CHECKS = [
     const ids = [...doc.querySelectorAll('.slide-card .layout-select')].filter((s) => !s.hidden).map((s) => s.value).join(',');
     const ctaEmpty = [...doc.querySelectorAll('.cta-empty-hint')].some((h) => !h.hidden);
     return `${ids} | 호출=${win.__calls.length - before} 이야기지시문=${body.includes('친구에게 보내고 싶게')} 원문만=${body.includes('원문 속 사례와 사실만')} 최대9장=${body.includes('최대 9장')} | 끝장빔=${ctaEmpty} 캡션=${!doc.getElementById('captionPanel').hidden} ${doc.getElementById('captionTags').value}`;
+  }],
+  ['공지 자동 판별 → 일정 장', async (win, doc) => {
+    const { looksLikeNotice } = await import(`../js/notice.js${new URL(win.document.querySelector('script[type="module"]').src).search}`);
+    const table = '김장 원데이클래스를 엽니다. 절인 배추와 양념은 준비해 둡니다.\n일시: 1월 16일(토) 오전 11시\n장소: 동네부엌 1층\n인원: 선착순 12명';
+    const prose = '동네책방에서 북토크를 엽니다. 1월 22일 금요일 저녁 7시, 선착순 20명만 모십니다. 참가비는 만 원이고 신청은 메시지로 받습니다.';
+    const news = '구립도서관이 지난 12월 5일부터 밤 10시까지 문을 열었다. 이용자가 석 달 새 두 배로 늘었고, 가장 붐빈 시간은 오후 8시였다.';
+    const past = '1969년 8월 15일, 한 농장에서 음악 축제가 열렸다. 입장료를 받을 생각이었지만 40만 명이 몰려 울타리가 무너졌다.';
+    const guess = [table, prose, news, past].map((t) => (looksLikeNotice(t) ? '공지' : '이야기')).join(',');
+    doc.getElementById('composeOpen').click();
+    const wrote = doc.getElementById('composeSource').value;
+    doc.getElementById('composeSource').value = table;
+    doc.getElementById('composeSource').dispatchEvent(new win.Event('input'));
+    const hint = doc.getElementById('composeLength').textContent;
+    doc.getElementById('composeRun').click();
+    for (let i = 0; i < 100 && doc.getElementById('composeDialog').open; i++) await sleep(50);
+    await settle(win, 600);
+    const body = win.__bodies.at(-1);
+    const made = [...doc.querySelectorAll('.slide-card .layout-select')].some((x) => !x.hidden && x.value === 'schedule');
+    doc.getElementById('composeSource').value = wrote; // 다음 검사가 이 원문으로 다시 구성
+    return `${guess} | ${hint} | 공지지시문=${body.includes('행사·공지·제품 글')} 일정허용=${body.includes('일정 장(schedule): 허용')} 일정장=${made}`;
   }],
   ['원문으로 구성 · 공지 (가짜 응답)', async (win, doc) => {
     doc.getElementById('composeOpen').click();
