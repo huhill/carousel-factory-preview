@@ -1,15 +1,15 @@
 // 타이포그래피 썸네일: 카드 아래 글자 설정 줄 + 제목 글자 그리기 (그림은 app-generate 가 따로 만듦)
 
-import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223114936';
-import { getProvider } from './providers/index.js?v=20261223114936';
-import { contrastRatio, loadImage, plainText } from './render.js?v=20261223114936';
+import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223150213';
+import { getProvider } from './providers/index.js?v=20261223150213';
+import { contrastRatio, loadImage, plainText } from './render.js?v=20261223150213';
 import {
-  bare, cutLettering, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, readLettering, TYPO_STYLES, typoColor, typoShade,
-} from './lettering.js?v=20261223114936';
-import { $, currentModel, hasContent, slides, state, storyText } from './app-state.js?v=20261223114936';
-import { changed, hideNotice, notify } from './app-ui.js?v=20261223114936';
-import { toggleSettings } from './app-settings.js?v=20261223114936';
-import { scheduleRender } from './app-cards.js?v=20261223114936';
+  bare, cutLettering, dropRetired, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, readLettering, TYPO_STYLES, typoColor, typoShade,
+} from './lettering.js?v=20261223150213';
+import { $, currentModel, hasContent, slides, state, storyText } from './app-state.js?v=20261223150213';
+import { changed, hideNotice, notify } from './app-ui.js?v=20261223150213';
+import { toggleSettings } from './app-settings.js?v=20261223150213';
+import { scheduleRender } from './app-cards.js?v=20261223150213';
 
 const isTypo = (slide) => slide?.kind === 'cover' && slide.layout === 'typo';
 const coverTitle = () => plainText(state.title).trim();
@@ -30,12 +30,12 @@ export async function planCover() {
   slot.letterStatus = 'loading';
   slot.letterError = '';
   scheduleRender();
-  const { style, picked } = slot.typo;
+  const { style, picked } = dropRetired(slot.typo); // 뺀 스타일(손글씨)로 그린 카드는 새로 고름
   // 그림이 이미 있으면 'AI가 고름'이어도 그 그림에 맞춘 스타일을 유지
   const fixed = style === 'auto' && slot.image && picked ? picked : style;
   try {
     const plan = await planLettering({
-      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(storyText(b))).join(' / '), typo: { ...slot.typo, style: fixed },
+      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(storyText(b))).join(' / '), typo: { ...slot.typo, style: fixed, picked },
     });
     // 기다리는 동안 바꾼 자리·크기·배경·칠은 지킴
     const { dx, dy, size, dark, shade, paint } = slot.typo;
@@ -123,7 +123,7 @@ export function initTypoRow(card) {
   const ui = { row, style: q('.typo-style'), color: q('.typo-color'), draw: q('[data-act="letter"]'), idea: q('.typo-idea'), sizeRow: q('.typo-size'), size: q('.typo-size input'), sizeOut: q('output'), note: q('small'),
     paintRow: q('.typo-paint'), paint: q('[data-act="paint"]'), paintColor: q('.typo-paint-color'), unpaint: q('[data-act="unpaint"]'),
     dark: q('.typo-shade [type="checkbox"]'), shade: q('.typo-shade [type="range"]'), shadeOut: q('.typo-shade output') };
-  ui.style.innerHTML = `<option value="auto">AI가 고름</option>${TYPO_STYLES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('')}`;
+  ui.style.innerHTML = `<option value="auto">AI가 고름</option>${TYPO_STYLES.map((t) => `<option value="${t.id}"${t.retired ? ' hidden disabled' : ''}>${t.label}</option>`).join('')}`;
   const set = (patch) => { state.cover.typo = { ...state.cover.typo, ...patch }; changed(); };
   ui.style.addEventListener('change', () => set({ style: ui.style.value, color: '' }));
   ui.color.addEventListener('input', () => set({ color: ui.color.value }));

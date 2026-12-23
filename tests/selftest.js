@@ -816,6 +816,18 @@ const CHECKS = [
     await pick(before);
     return `버튼=${hidden && shown && btn.hidden} 섞임=${far(first, mixed)} 유지=${!far(mixed, again)}`;
   }],
+  ['타이포 손글씨 뺌 (이전 카드는 유지)', async (win, doc) => {
+    await loadHook(win);
+    const L = win.__hook.lettering;
+    const menu = [...doc.querySelectorAll('[data-id="cover"] .typo-style option')].filter((o) => !o.hidden).map((o) => o.textContent.replace(/ \(.*/, '')).join('/');
+    const old = L.normalizeTypo({ style: 'pen', title: '예전 제목', made: 'pen|#B01010' });
+    const fresh = L.normalizeTypo({ style: 'pen' });
+    const again = L.dropRetired(old);
+    mockOpenAI(win);
+    await L.planLettering({ apiKey: 'sk-selftest-dummy', title: '예전 제목', typo: old }).catch(() => {});
+    const body = win.__bodies.at(-1) ?? '';
+    return `${menu} 이전=${old.style} 새로=${fresh.style} 다시=${again.style} 요청=${body.includes('cover_lettering')} 손글씨후보=${body.includes('pen =')}`;
+  }],
   ['타이포그래피 썸네일·글자 옮기기', async (win, doc) => {
     const card = doc.querySelector('[data-id="cover"]');
     const canvas = card.querySelector('canvas');
