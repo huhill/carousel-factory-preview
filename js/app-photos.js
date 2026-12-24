@@ -1,13 +1,13 @@
 // '사진 찾기' 창 · Ctrl+V 로 사진 붙여넣기
 
-import { $, canHoldImage, CREDIT_LAYOUTS, saveDraft, slides, state } from './app-state.js?v=20261224163159';
-import { plainText } from './render.js?v=20261224163159';
-import { changed, notify } from './app-ui.js?v=20261224163159';
-import { setUploadedImage } from './app-media.js?v=20261224163159';
-import { updateActions } from './app-generate.js?v=20261224163159';
-import { toggleSettings } from './app-settings.js?v=20261224163159';
-import { addSpend, formatKrw } from './pricing.js?v=20261224163159';
-import { fetchPhoto, SEARCH_ESTIMATE, searchFree, searchWeb } from './photo-search.js?v=20261224163159';
+import { $, canHoldImage, CREDIT_LAYOUTS, saveDraft, slides, state } from './app-state.js?v=20261224163610';
+import { plainText } from './render.js?v=20261224163610';
+import { changed, notify } from './app-ui.js?v=20261224163610';
+import { setUploadedImage } from './app-media.js?v=20261224163610';
+import { updateActions } from './app-generate.js?v=20261224163610';
+import { toggleSettings } from './app-settings.js?v=20261224163610';
+import { addSpend, formatKrw } from './pricing.js?v=20261224163610';
+import { fetchPhoto, SEARCH_ESTIMATE, searchFree, searchWeb } from './photo-search.js?v=20261224163610';
 
 let slotId = null;      // 창이 열려 있는 장
 let picked = null;      // 막혀서 복사해 넣어야 하는 사진

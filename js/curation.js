@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261224163159';
-import { fontStack } from './fonts.js?v=20261224163159';
+import { hasAlpha } from './cutout.js?v=20261224163610';
+import { fontStack } from './fonts.js?v=20261224163610';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
@@ -24,7 +24,7 @@ export function drawCuration(ctx, W, H, s, fonts, slide, kit) {
 }
 
 /** 글 한 덩어리 맞추기. 비어 있으면 편집 화면에서만 흐린 안내를 보여주고, 내보낼 때는 자리도 차지하지 않음 */
-function para(e, { field, text, hint, font, weight, x, w, size, min, lh, maxLines = Infinity, maxHeight = Infinity, tracking = -0.02, color }) {
+function para(e, { field, text, hint, font, weight, x, w, size, min, lh, maxLines = Infinity, maxHeight = Infinity, tracking = -0.02, color, align = e.kit.align.body }) {
   const { ctx, kit, s } = e;
   const empty = !(text ?? '').trim();
   if (empty && kit.exporting) return { h: 0, lines: 0, overflow: false, draw() {} };
@@ -37,12 +37,12 @@ function para(e, { field, text, hint, font, weight, x, w, size, min, lh, maxLine
     h, lineH, size: fit.size, overflow: fit.overflow,
     draw(y) {
       const show = kit.addTextBox({
-        field, x, y, w, h, size: fit.size, lineH, weight, family: fontStack(font), color, align: 'left', tracking, anchor: 'top', placeholder: hint,
+        field, x, y, w, h, size: fit.size, lineH, weight, family: fontStack(font), color, align, tracking, anchor: 'top', placeholder: hint,
       });
       if (!show) return;
       ctx.globalAlpha = empty ? 0.35 : 1;
       ctx.fillStyle = color;
-      kit.drawLines(ctx, fit, x, y, lineH, 'left');
+      kit.drawLines(ctx, fit, kit.alignX(align, x, w), y, lineH, align);
       ctx.globalAlpha = 1;
     },
   };
@@ -52,7 +52,7 @@ function para(e, { field, text, hint, font, weight, x, w, size, min, lh, maxLine
 function block(e, { x, w, nameSize, nameMin, color, sub, nameLines = 2, lines, maxH }) {
   const { fonts, slide } = e;
   const { s } = e;
-  const name = para(e, { field: 'name', text: slide.item.name, hint: CUR_PLACEHOLDERS.name, font: fonts.title, weight: fonts.title.weights.heavy, x, w, size: nameSize, min: nameMin, lh: 1.14, maxLines: nameLines, tracking: -0.035, color });
+  const name = para(e, { field: 'name', text: slide.item.name, hint: CUR_PLACEHOLDERS.name, font: fonts.title, weight: fonts.title.weights.heavy, x, w, size: nameSize, min: nameMin, lh: 1.14, maxLines: nameLines, tracking: -0.035, color, align: e.kit.align.title });
   const { reason, meta } = notes(e, { x, w, color, sub, lines, maxH: maxH && maxH - name.h - 22 * s });
   const g1 = reason.h ? 22 * s : 0;
   const g2 = meta.h ? 22 * s : 0;
@@ -113,13 +113,13 @@ function placeWhole({ ctx, s, kit }, image, { cx, cy, maxW, maxH, focus, range =
   if (track) kit.setFrame({ ...(clip ? { x: clip[0], y: clip[1], w: clip[2], h: clip[3] } : { x, y, w, h }), overflowX: -range[0], overflowY: -range[1], scale, zoom });
 }
 
-/** 사진 칸: 꽉 채우거나, 통째로 보여줄 그림이면 옅은 색 판 위에 */
-function photoPanel(e, x, y, w, h) {
+/** 사진 칸: 꽉 채우거나, 통째로 보여줄 그림이면 옅은 색 판 위에 (keep: 통째로 올릴 때 아래에 비워 둘 높이) */
+function photoPanel(e, x, y, w, h, keep = 0) {
   const { ctx, slide, kit, C } = e;
   if (!isWhole(slide.image, slide.item.fit)) { kit.drawImageCover(ctx, slide.image, x, y, w, h, slide.focus, true, kit.photoFx); return; }
   ctx.fillStyle = mix(C.bg, C.text, 0.1);
   ctx.fillRect(x, y, w, h);
-  placeWhole(e, slide.image, { cx: x + w / 2, cy: y + h / 2, maxW: w * 0.84, maxH: h * 0.82, focus: slide.focus, range: [w, h], track: true, clip: [x, y, w, h] });
+  placeWhole(e, slide.image, { cx: x + w / 2, cy: y + (h - keep) / 2, maxW: w * 0.84, maxH: (h - keep) * (keep ? 0.88 : 0.82), focus: slide.focus, range: [w, h], track: true, clip: [x, y, w, h] });
 }
 
 /** 보이는 획의 상자를 기준으로 큰 번호 놓기. 상자를 넘으면 줄임. @returns 획의 높이 */
@@ -147,6 +147,36 @@ const accentInk = ({ C, kit }) => (kit.contrastRatio(C.accent, C.bg) >= 1.6 ? C.
 
 // ── A. 사진 중심 ───────────────────────────────
 
+/** 사진 위 번호가 잘 읽히게 사진 아래쪽만 살짝 어둡게 (통째로 올린 그림은 옅은 판 위라 그대로) */
+function numberShade({ ctx, W, s, slide }, photoH) {
+  if (isWhole(slide.image, slide.item.fit)) return;
+  const h = Math.min(320 * s, photoH * 0.6);
+  const g = ctx.createLinearGradient(0, photoH - h, 0, photoH);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.62)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, photoH - h, W, h);
+}
+
+/** 사진 아래쪽에 얹는 번호. 자리는 제목 정렬을 따름. bottom = 숫자 아래 끝 */
+function photoNumber(e, no, bottom) {
+  const { ctx, W, s, fonts, slide, kit, C } = e;
+  const whole = isWhole(slide.image, slide.item.fit);
+  const m = MARGIN * s;
+  const font = fonts.title;
+  ctx.save();
+  kit.setFont(ctx, font, font.weights.heavy, 132 * s, -0.05);
+  ctx.textAlign = 'left';
+  const t = ctx.measureText(no);
+  const w = t.actualBoundingBoxLeft + t.actualBoundingBoxRight;
+  ctx.shadowColor = whole ? mix(C.bg, C.text, 0.1) : 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 18 * s;
+  // 어두운 포인트 색은 어두워진 사진 위에서 안 보이므로 흰색
+  ctx.fillStyle = whole ? accentInk(e) : kit.contrastRatio(C.accent, '#000000') >= 8 ? C.accent : '#ffffff';
+  ctx.fillText(no, kit.alignLeft(kit.align.title, m, W - m * 2, w) + t.actualBoundingBoxLeft, bottom - t.actualBoundingBoxDescent);
+  ctx.restore();
+}
+
 function drawA(e) {
   const { ctx, W, H, s, slide, kit, C, foot } = e;
   const image = shownImage(e);
@@ -155,21 +185,22 @@ function drawA(e) {
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, H);
 
-  const x = image ? m + 200 * s : m;
   const bottom = m + foot;
   // 설명이 길면 사진 칸을 줄여 자리를 내줌 (사진은 적어도 카드의 30%)
-  const text = block(e, { x, w: W - m - x, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36), lines: 8, maxH: H * 0.7 - 60 * s - bottom });
+  const text = block(e, { x: m, w: W - m * 2, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36), lines: 8, maxH: H * 0.7 - 60 * s - bottom });
   const need = 60 * s + text.h + bottom;
   const photoH = Math.round(clamp(H - need, H * 0.3, H * 0.652));
-  if (image) photoPanel(e, 0, 0, W, photoH);
-  else {
+  if (image) {
+    photoPanel(e, 0, 0, W, photoH, kit.align.title === 'center' ? 150 * s : 0); // 가운데 번호가 표지를 가리지 않게
+    numberShade(e, photoH);
+  } else {
     ctx.fillStyle = C.accent;
     ctx.fillRect(0, 0, W, photoH);
     bigNumber(e, no, { size: 830 * s, color: inkOnAccent(e), maxW: W - m * 1.6, maxH: photoH * 0.74, cx: W / 2, cy: photoH / 2 });
   }
   const y = photoH + 60 * s + Math.max(0, H - photoH - need) * 0.3;
   kit.textLayer(ctx);
-  if (image) bigNumber(e, no, { size: 118 * s, color: accentInk(e), maxW: 160 * s, x: m, cy: y + text.name.lineH / 2 });
+  if (image) photoNumber(e, no, photoH - (kit.creditLabel(slide.credit) ? 60 : 36) * s);
   text.draw(y);
   kit.drawCredit(ctx, W, s, slide.credit, { bottom: photoH - 9 * s, m });
   return { overflow: text.overflow || need > H * 0.7 + 1 };
@@ -239,7 +270,7 @@ function drawC(e) {
   const y = H - 60 * s - foot - bodyH;
 
   // 이름: 되도록 한 줄로 크게, 안 되면 두 줄
-  const nameOpts = { field: 'name', text: slide.item.name, hint: CUR_PLACEHOLDERS.name, font: fonts.title, weight: fonts.title.weights.heavy, x: m, w: W - m * 2, tracking: -0.04, color: C.text };
+  const nameOpts = { field: 'name', text: slide.item.name, hint: CUR_PLACEHOLDERS.name, font: fonts.title, weight: fonts.title.weights.heavy, x: m, w: W - m * 2, tracking: -0.04, color: C.text, align: kit.align.title };
   let name;
   if (image) {
     const head = Math.min(300 * s, y * 0.32);
@@ -309,7 +340,7 @@ function drawList(e) {
   const ink = style === 'curA' ? C.text : kit.contrastText(bg);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  const head = (opts) => para(e, { field: 'text', text: slide.text, hint: CUR_PLACEHOLDERS.list, font: fonts.title, weight: fonts.title.weights.heavy, x: m, w: W - m * 2, lh: 1.16, tracking: -0.035, color: ink, ...opts });
+  const head = (opts) => para(e, { field: 'text', text: slide.text, hint: CUR_PLACEHOLDERS.list, font: fonts.title, weight: fonts.title.weights.heavy, x: m, w: W - m * 2, lh: 1.16, tracking: -0.035, color: ink, align: kit.align.title, ...opts });
   if (!items.length) {
     kit.textLayer(ctx);
     const title = head({ size: 80, min: 46, maxLines: 2 });
@@ -342,6 +373,7 @@ function listRows(e, { items, head, ink, bg, m, foot, big }) {
   const k = row / ((big ? 214 : 176) * s);
   const x = m + (big ? 72 : 200) * s;
   const maxW = W - m - x;
+  const a = kit.align.body;
   const size = sharedSize(e, items.map((it) => it.name), font, font.weights.heavy, { size: Math.min((big ? 112 : 56) * s, row * (big ? 0.53 : 0.46)), min: Math.min(40 * s, row * 0.46), maxW });
   const metaSize = Math.max(22 * s, 33 * s * Math.min(1, k * 1.1));
   ctx.textAlign = 'left';
@@ -349,16 +381,25 @@ function listRows(e, { items, head, ink, bg, m, foot, big }) {
     const y = top + row * i;
     const showMeta = it.meta && size * 1.1 + metaSize * 1.5 < row * 0.96;
     const cy = y + size * 0.6;
-    kit.setFont(ctx, font, font.weights.heavy, big ? Math.min(46 * s, size * 0.6) : size * 1.5, -0.04);
+    const no = big ? String(i + 1) : pad2(i + 1);
+    const setNo = () => kit.setFont(ctx, font, font.weights.heavy, big ? Math.min(46 * s, size * 0.6) : size * 1.5, -0.04);
+    kit.setFont(ctx, font, font.weights.heavy, size, -0.04);
+    const name = ellipsis(ctx, it.name, maxW);
+    const nameW = ctx.measureText(name).width;
+    setNo();
+    // 왼쪽 정렬은 이름 줄을 맞춘 표, 가운데·오른쪽은 '번호 이름'을 한 덩어리로
+    const step = a === 'left' ? x - m : ctx.measureText(no).width + 28 * s;
+    const noX = kit.alignLeft(a, m, W - m * 2, step + nameW);
     ctx.fillStyle = big ? ink : accentInk(e);
-    ctx.fillText(big ? String(i + 1) : pad2(i + 1), m, big ? y + size * 0.36 : cy);
+    ctx.fillText(no, noX, big ? y + size * 0.36 : cy);
     kit.setFont(ctx, font, font.weights.heavy, size, -0.04);
     ctx.fillStyle = ink;
-    ctx.fillText(ellipsis(ctx, it.name, maxW), x, cy);
+    ctx.fillText(name, noX + step, cy);
     if (!showMeta) return;
     kit.setFont(ctx, fonts.body, fonts.body.weights.body, metaSize, -0.02);
     ctx.fillStyle = mix(ink, bg, 0.2);
-    ctx.fillText(ellipsis(ctx, it.meta, maxW), x, y + size * 1.16 + metaSize * 0.85);
+    const meta = ellipsis(ctx, it.meta, maxW);
+    ctx.fillText(meta, a === 'left' ? x : kit.alignLeft(a, m, W - m * 2, ctx.measureText(meta).width), y + size * 1.16 + metaSize * 0.85);
   });
   return { overflow: title.overflow };
 }
@@ -394,7 +435,8 @@ function listGrid(e, { items, head, ink, m, foot }) {
     const at = i + 1;
     kit.setFont(ctx, font, font.weights.heavy, cap, -0.035);
     ctx.fillStyle = ink;
-    ctx.fillText(ellipsis(ctx, it.name, cw), m + (cw + gap) * (at % cols), m + (ch + gap) * Math.floor(at / cols) + ph + cap);
+    const name = ellipsis(ctx, it.name, cw);
+    ctx.fillText(name, kit.alignLeft(kit.align.body, m + (cw + gap) * (at % cols), cw, ctx.measureText(name).width), m + (ch + gap) * Math.floor(at / cols) + ph + cap);
   });
   const title = head({ size: 90, min: 40, maxLines: 5, w: cw, maxHeight: ch, color: inkOnAccent(e) });
   title.draw(m - 8 * s);
