@@ -147,6 +147,17 @@ function mockOpenAI(win) {
     }
     if (u.includes('/responses')) {
       win.__bodies.push(String(opts.body ?? ''));
+      if (String(opts.body ?? '').includes('"web_search"')) {
+        const photo = win.document.createElement('canvas');
+        photo.width = 640; photo.height = 400;
+        photo.getContext('2d').fillRect(0, 0, 640, 400);
+        const src = photo.toDataURL('image/jpeg');
+        const item = (image_url, page) => ({ type: 'image_result', caption: '<b>굵게</b>', image_url, thumbnail_url: src, image_width: 640, image_height: 400, source_website_url: page });
+        return new win.Response(JSON.stringify({
+          output: [{ type: 'web_search_call', action: { query: '찾은 말' }, results: [item('javascript:alert(1)', ''), item(src, 'https://www.example.com/a'), item('https://localhost:1/none.jpg', 'https://m.example.org/b')] }],
+          usage: { input_tokens: 1000, output_tokens: 50 },
+        }), { status: 200 });
+      }
       const data = {
         title: '테스트 타이틀', cta: '테스트 CTA',
         slides: [
@@ -1063,6 +1074,55 @@ const CHECKS = [
     await autoJob.startJob(job, 'sk-selftest-dummy', () => {});
     const made = job.draft ? `${job.draft.bodies.map((b) => `${b.layout}:${b.item.name}`).join('|')} 그림요청=${job.requests.map((r) => r.key).join()}` : job.error;
     return `${guess} 고를수있는것=${shown} || ${auto} 확인필요=${facts} 빈이유안내=${blank} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
+  }],
+  ['사진 찾기·붙여넣기 (가짜 응답)', async (win, doc) => {
+    const $ = (id) => doc.getElementById(id);
+    const { appState } = await loadHook(win);
+    const slot = appState.state.bodies[0];
+    slot.layout = 'basic';
+    slot.text = '검사용 본문';
+    const card = doc.querySelector(`[data-id="${slot.id}"]`);
+    const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await sleep(50); await settle(win, 300); };
+    const paste = async (target, text) => {
+      const d = new win.DataTransfer();
+      d.items.add(await testPng(win, 300, 200, '#1565c0'));
+      if (text) d.setData('text/plain', text);
+      const e = new win.ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      await settle(win, 500);
+      return e.defaultPrevented;
+    };
+    const got = () => `${slot.image?.naturalWidth ?? '없음'}/${slot.credit || '출처없음'}/${slot.creditMark !== false}`;
+    card.querySelector('[data-act="find"]').click();
+    $('photoWeb').click();
+    $('photoRun').click();
+    await until(() => !$('photoRun').disabled);
+    const sent = win.__bodies.at(-1);
+    const items = [...doc.querySelectorAll('.photo-item')];
+    const list = `${items.length}장 ${items[0]?.textContent} 태그그대로=${items[0]?.title === '<b>굵게</b>'} 검색어=${$('photoQuery').value} 내용전달=${sent.includes('검사용 본문')} 저장안함=${sent.includes('"store":false')}`;
+    items[0].click();
+    await until(() => !$('photoDialog').open);
+    const direct = got();
+    // 다시 열면 비용 없이 지난 결과, 막힌 사진은 복사 안내 → 붙여넣기
+    const calls = win.__calls.length;
+    card.querySelector('[data-act="find"]').click();
+    doc.querySelectorAll('.photo-item')[1].click();
+    await until(() => !$('photoCopy').hidden);
+    const again = win.__calls.length === calls;
+    await paste(doc.body);
+    const pasted = `${got()} 닫힘=${!$('photoDialog').open}`;
+    // 사진을 빼면 자동 출처도 빠지고, 직접 적은 출처는 남음
+    card.querySelector('[data-act="clear"]').click();
+    await settle(win, 200);
+    const cleared = got();
+    slot.credit = '김영사';
+    card.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }));
+    const onCard = await paste(doc.body);
+    const typed = await paste($('composeSource'), '글');
+    const own = got();
+    card.querySelector('[data-act="clear"]').click();
+    await settle(win, 200);
+    return `${list} || 바로=${direct} || 재사용=${again} 붙여넣기=${pasted} || 빼기=${cleared} || 카드에=${onCard} ${own} 글칸은그대로=${!typed} 빼도남음=${slot.credit}`;
   }],
 ];
 

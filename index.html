@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 보안 정책: 스크립트는 이 사이트·고정된 CDN에서만, 데이터 전송은 OpenAI로만 -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://spoqa.github.io; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com https://spoqa.github.io; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.openai.com wss://api.openai.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <!-- 보안 정책: 스크립트는 이 사이트·고정된 CDN에서만, 데이터 전송은 OpenAI와 무료 사진 검색(Openverse·위키미디어)으로만. 이미지는 사진 찾기 때문에 https 전체 허용 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://spoqa.github.io; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com https://spoqa.github.io; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.openai.com wss://api.openai.com https://api.openverse.org https://commons.wikimedia.org; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>카드뉴스 공장</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261224160152">
+  <link rel="stylesheet" href="css/style.css?v=20261224163159">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-  <script type="module" src="js/app.js?v=20261224160152"></script>
+  <script type="module" src="js/app.js?v=20261224163159"></script>
 </head>
 <body>
   <header class="topbar">
@@ -77,7 +77,7 @@
             <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
             <button type="button" id="clearKey" class="ghost">지우기</button>
           </div>
-          <small>이 브라우저에만 저장되고 OpenAI 외에는 전송되지 않습니다.</small>
+          <small>키는 이 브라우저에만 저장되고 OpenAI로만 보냅니다. '사진 찾기'의 무료 사진 검색어는 Openverse와 위키미디어로 보내요.</small>
         </label>
         <div class="grid2">
           <label class="field">
@@ -368,6 +368,31 @@
       <button type="button" class="primary wide" id="autoRun">만들기 시작</button>
       <h3 class="auto-title" id="autoJobsTitle" hidden>진행 목록</h3>
       <ul class="set-list" id="autoList"></ul>
+    </div>
+  </dialog>
+
+  <dialog class="sheet photo-sheet" id="photoDialog" aria-labelledby="photoTitle">
+    <div class="sheet-head">
+      <h2 id="photoTitle">사진 찾기</h2>
+      <button type="button" class="ghost" id="photoClose">닫기</button>
+    </div>
+    <div class="sheet-body photo-body">
+      <div class="photo-modes" role="radiogroup" aria-label="찾을 곳">
+        <label class="check"><input type="radio" name="photoMode" id="photoWeb" checked> 인터넷 전체</label>
+        <label class="check"><input type="radio" name="photoMode" id="photoFree"> 무료 사진만</label>
+      </div>
+      <form class="photo-form" id="photoForm">
+        <input id="photoQuery" maxlength="80" spellcheck="false" autocomplete="off" placeholder="비워두면 카드 내용으로 찾아요" aria-label="검색어">
+        <button type="submit" class="primary" id="photoRun">찾기</button>
+      </form>
+      <p class="hint" id="photoNote"></p>
+      <p class="notice error" id="photoError" hidden></p>
+      <div class="photo-copy" id="photoCopy" hidden>
+        <p><b>이 사진은 바로 가져올 수 없어요.</b> 아래 사진에서 <b>오른쪽 클릭 → 이미지 복사</b>를 누른 뒤, 이 창에서 <b>Ctrl+V</b>를 누르세요. 출처는 자동으로 들어가요.</p>
+        <img id="photoBig" alt="" referrerpolicy="no-referrer">
+        <a id="photoLink" target="_blank" rel="noopener noreferrer">원본 페이지 열기</a>
+      </div>
+      <div class="photo-grid" id="photoGrid" hidden></div>
     </div>
   </dialog>
 

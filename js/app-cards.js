@@ -1,13 +1,13 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261224160152';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261224160152';
-import { formatKrw, formatUsd } from './pricing.js?v=20261224160152';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261224160152';
-import { CUR_PLACEHOLDERS } from './curation.js?v=20261224160152';
-import { loadGlyphs } from './fonts.js?v=20261224160152';
-import { COLLAGE_FONTS } from './collage.js?v=20261224160152';
-import { isPixel } from './pixel.js?v=20261224160152';
+import { issueText, liveIssues } from './fact-check.js?v=20261224163159';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261224163159';
+import { formatKrw, formatUsd } from './pricing.js?v=20261224163159';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261224163159';
+import { CUR_PLACEHOLDERS } from './curation.js?v=20261224163159';
+import { loadGlyphs } from './fonts.js?v=20261224163159';
+import { COLLAGE_FONTS } from './collage.js?v=20261224163159';
+import { isPixel } from './pixel.js?v=20261224163159';
 import {
   touched,
   $,
@@ -32,19 +32,20 @@ import {
   UPSCALE_WARN,
   drawsImage,
   usesImage,
-} from './app-state.js?v=20261224160152';
-import { changed, notify } from './app-ui.js?v=20261224160152';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261224160152';
-import { hasFiles, setUploadedImage } from './app-media.js?v=20261224160152';
-import { clearLogo, setLogo } from './app-logo.js?v=20261224160152';
-import { drawStickers } from './stickers.js?v=20261224160152';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261224160152';
-import { initLetters, placeLetterBox } from './app-letters.js?v=20261224160152';
-import { drawGroups, hitLetter } from './letter-split.js?v=20261224160152';
-import { pickPiece } from './letter-paint.js?v=20261224160152';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261224160152';
-import { generate, updateActions } from './app-generate.js?v=20261224160152';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261224160152';
+} from './app-state.js?v=20261224163159';
+import { changed, notify } from './app-ui.js?v=20261224163159';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261224163159';
+import { openPhotos } from './app-photos.js?v=20261224163159';
+import { dropAutoCredit, hasFiles, setUploadedImage } from './app-media.js?v=20261224163159';
+import { clearLogo, setLogo } from './app-logo.js?v=20261224163159';
+import { drawStickers } from './stickers.js?v=20261224163159';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261224163159';
+import { initLetters, placeLetterBox } from './app-letters.js?v=20261224163159';
+import { drawGroups, hitLetter } from './letter-split.js?v=20261224163159';
+import { pickPiece } from './letter-paint.js?v=20261224163159';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261224163159';
+import { generate, updateActions } from './app-generate.js?v=20261224163159';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261224163159';
 
 // ── 미리보기 ───────────────────────────────────
 
@@ -153,6 +154,7 @@ export function createCard(slot) {
         <label class="button-like ghost icon" data-act="upload">
           사진 선택<input type="file" accept="image/*" hidden>
         </label>
+        <button type="button" class="ghost icon" data-act="find" title="카드 내용으로 사진을 찾아 출처와 함께 넣습니다">사진 찾기</button>
         <button type="button" class="ghost icon danger-outline" data-act="clear">사진 빼기</button>
         <button type="button" class="ghost icon" data-act="adjust">위치 조정</button>
         <label class="button-like ghost icon" data-act="sticker" title="누끼 PNG 등을 카드 위에 붙임">
@@ -206,6 +208,7 @@ export function createCard(slot) {
     stickerEffect: root.querySelector('.sticker-effect'),
     stickerLayer: root.querySelector('.sticker-layer'),
     stickerInput: root.querySelector('[data-act="sticker"] input'),
+    find: root.querySelector('[data-act="find"]'),
     clear: root.querySelector('[data-act="clear"]'),
     adjust: root.querySelector('[data-act="adjust"]'),
     adjusting: false,
@@ -390,6 +393,7 @@ export function createCard(slot) {
     card.fileInput.value = '';
     if (file) setUploadedImage(slot, file);
   });
+  card.find.addEventListener('click', () => openPhotos(slot));
   card.clear.addEventListener('click', () => {
     slot.image = null;
     slot.source = null;
@@ -397,6 +401,7 @@ export function createCard(slot) {
     slot.focus = CENTER();
     slot.lastUsage = null;
     slot.status = 'idle';
+    dropAutoCredit(slot);
     scheduleRender();
   });
 
@@ -802,6 +807,8 @@ export function updateCard(card, slide) {
   card.upload.hidden = !holdable || uploaded;
   card.upload.classList.toggle('disabled', loading);
   card.fileInput.disabled = loading;
+  card.find.hidden = !holdable;
+  card.find.disabled = loading;
   card.clear.hidden = !holdable || !(uploaded || (isBody && isItemLayout(slide.layout) && slot.image));
   const base = toneBase();
   const isBase = Boolean(base && base.slot === slot);

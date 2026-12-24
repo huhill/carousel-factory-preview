@@ -2,7 +2,7 @@
 //  - 나눈 결과(어느 자리가 몇 번째 글자인지)는 작은 지도로 작품에 저장 → 앱이 바뀌어도 만든 배치는 그대로
 //  - 글자마다 [크기, 회전, 가로, 세로] 변환 하나. 거리의 단위는 글자 그림의 폭
 
-import { paintedLettering, piecesOf } from './letter-paint.js?v=20261224160152';
+import { paintedLettering, piecesOf } from './letter-paint.js?v=20261224163159';
 
 const SIDE = 480;      // 묶기를 계산하는 크기 (긴 변)
 const DARK = 95;       // 이보다 어두우면 테두리로 봄
