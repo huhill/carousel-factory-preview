@@ -2,10 +2,10 @@
 //  - '글자 배치'를 켜면 글자를 눌러 고름 → 끌어서 이동, 오른쪽 아래 손잡이로 크기, 위쪽 ↻ 로 회전
 //  - '묶음 고치기'를 켜면 글자마다 색이 달라지고, 잘못 묶인 조각을 맞는 글자로 끌어다 놓음
 
-import { boundsOf, givePiece, hitLetter, isMoved, moveLetters, splitLettering, STILL, unitOf } from './letter-split.js?v=20261224154943';
-import { plainText } from './render.js?v=20261224154943';
-import { state } from './app-state.js?v=20261224154943';
-import { changed, notify } from './app-ui.js?v=20261224154943';
+import { boundsOf, givePiece, hitLetter, isMoved, moveLetters, splitLettering, STILL, unitOf } from './letter-split.js?v=20261224160152';
+import { plainText } from './render.js?v=20261224160152';
+import { state } from './app-state.js?v=20261224160152';
+import { changed, notify } from './app-ui.js?v=20261224160152';
 
 const bare = (t) => t.replace(/\s/g, '');
 

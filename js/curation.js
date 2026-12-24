@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261224154943';
-import { fontStack } from './fonts.js?v=20261224154943';
+import { hasAlpha } from './cutout.js?v=20261224160152';
+import { fontStack } from './fonts.js?v=20261224160152';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
@@ -49,11 +49,11 @@ function para(e, { field, text, hint, font, weight, x, w, size, min, lh, maxLine
 }
 
 /** 이름 + 이유 + 정보를 위에서 아래로 */
-function block(e, { x, w, nameSize, nameMin, color, sub, nameLines = 2 }) {
+function block(e, { x, w, nameSize, nameMin, color, sub, nameLines = 2, lines, maxH }) {
   const { fonts, slide } = e;
   const { s } = e;
   const name = para(e, { field: 'name', text: slide.item.name, hint: CUR_PLACEHOLDERS.name, font: fonts.title, weight: fonts.title.weights.heavy, x, w, size: nameSize, min: nameMin, lh: 1.14, maxLines: nameLines, tracking: -0.035, color });
-  const { reason, meta } = notes(e, { x, w, color, sub });
+  const { reason, meta } = notes(e, { x, w, color, sub, lines, maxH: maxH && maxH - name.h - 22 * s });
   const g1 = reason.h ? 22 * s : 0;
   const g2 = meta.h ? 22 * s : 0;
   return {
@@ -71,12 +71,14 @@ function block(e, { x, w, nameSize, nameMin, color, sub, nameLines = 2 }) {
 /** 첫 줄이 통째로 따옴표 한마디이고 아래에 소개가 이어지면, 한마디만 굵게 */
 const boldQuote = (text) => (text ?? '').replace(/^\s*([“"][^\n*]+[”"])[ \t]*(?=\n+\s*\S)/, '**$1**');
 
-function notes(e, { x, w, color, sub, size = 42, metaSize = 33 }) {
-  const { fonts, slide } = e;
+function notes(e, { x, w, color, sub, size = 42, metaSize = 33, lines = 5, maxH = Infinity }) {
+  const { fonts, slide, s } = e;
   const font = fonts.body;
+  const meta = para(e, { field: 'meta', text: slide.item.meta, hint: CUR_PLACEHOLDERS.meta, font, weight: font.weights.body, x, w, size: metaSize, min: 26, lh: 1.4, maxLines: 2, color: sub });
+  const room = maxH - (meta.h ? meta.h + 22 * s : 0);
   return {
-    reason: para(e, { field: 'text', text: boldQuote(slide.text), hint: CUR_PLACEHOLDERS.text, font, weight: font.weights.body, x, w, size, min: 32, lh: 1.5, maxLines: 5, color }),
-    meta: para(e, { field: 'meta', text: slide.item.meta, hint: CUR_PLACEHOLDERS.meta, font, weight: font.weights.body, x, w, size: metaSize, min: 26, lh: 1.4, maxLines: 2, color: sub }),
+    meta,
+    reason: para(e, { field: 'text', text: boldQuote(slide.text), hint: CUR_PLACEHOLDERS.text, font, weight: font.weights.body, x, w, size, min: 32, lh: 1.5, maxLines: lines, maxHeight: room, color }),
   };
 }
 
@@ -154,8 +156,9 @@ function drawA(e) {
   ctx.fillRect(0, 0, W, H);
 
   const x = image ? m + 200 * s : m;
-  const text = block(e, { x, w: W - m - x, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36) });
   const bottom = m + foot;
+  // 설명이 길면 사진 칸을 줄여 자리를 내줌 (사진은 적어도 카드의 30%)
+  const text = block(e, { x, w: W - m - x, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36), lines: 8, maxH: H * 0.7 - 60 * s - bottom });
   const need = 60 * s + text.h + bottom;
   const photoH = Math.round(clamp(H - need, H * 0.3, H * 0.652));
   if (image) photoPanel(e, 0, 0, W, photoH);

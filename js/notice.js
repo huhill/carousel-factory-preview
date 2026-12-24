@@ -33,15 +33,19 @@ const PICKS = /추천|큐레이션|모음|모아\s*(봤|보았|뒀|두었)|골�
 const HEAD = /^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(?:(\d{1,2})\s*[.)위번:]|([①-⑳])|[-•·▶▪◆■*✔](?![-*])|\[[^\]\n]{1,30}\]\s*$)\s*(.*)$/gmu;
 const TITLED = /『([^』\n]+)』|《([^》\n]+)》|〈([^〉\n]+)〉/g;
 
+const CHOSEN = /골라\s*(봤|보았|뒀|두었)|모아\s*(봤|보았|뒀|두었)|(\d+|[두세네]|다섯|여섯|일곱|여덟|아홉|열)\s*(권|편|곳|가지)[을를]?\s*(추천|소개|골|꼽|권)/;
+
 /** 골라 소개하는 목록 글로 보이면 true */
 export function looksLikeCuration(source) {
   const text = String(source ?? '').trim();
-  if (!PICKS.test(text.slice(0, 160))) return false;
+  if (!PICKS.test(text.slice(0, 160)) && !CHOSEN.test(text.slice(0, 300))) return false;
   // '일시: …' 같은 안내 항목은 소개하는 대상이 아님
   const heads = [...text.matchAll(HEAD)].filter((m) => !new RegExp(LABEL.source, 'mu').test(m[3] || m[0]) && !/^\s*(#|$)/.test(m[3] ?? '-'));
   if (heads.length >= 3) return true;
   const lines = text.split('\n').filter((l) => /^\s*(?:#{1,6}\s+)?(?:\*\*)?(『[^』]+』|《[^》]+》|〈[^〉]+〉)/.test(l));
-  return new Set(lines.map((l) => l.match(TITLED)?.[0])).size >= 3;
+  if (new Set(lines.map((l) => l.match(TITLED)?.[0])).size >= 3) return true;
+  // 말하듯 풀어 쓴 추천 글: 제목이 문장 속에 있어도, 고른 개수나 '골라봤다'는 말이 앞에 있고 서로 다른 제목이 셋 이상
+  return CHOSEN.test(text.slice(0, 300)) && new Set(text.match(TITLED)).size >= 3;
 }
 
 /** '자동'이면 원문을 보고 정함. 요즘 이야기를 골랐으면 이야기로 */
