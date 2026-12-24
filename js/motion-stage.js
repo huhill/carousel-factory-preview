@@ -2,12 +2,12 @@
 //  - 조각은 1초에 12번만 움직여 손으로 찍은 스톱모션 느낌, 카메라와 장면 넘김은 부드럽게
 //  - 자막은 음성이 그 덩어리를 읽는 순간 바뀌고, 조각은 정해 둔 덩어리에서 등장
 
-import { seeded } from './collage.js?v=20261223160418';
-import { fontStack } from './fonts.js?v=20261223160418';
-import { contrastText } from './render.js?v=20261223160418';
-import { charTimer, markOffsets, speechTimeline } from './voice-align.js?v=20261223160418';
-import { PLACES, sceneText } from './motion-script.js?v=20261223160418';
-import { AUDIO_RATE, H, mixTracks, W } from './reel-encode.js?v=20261223160418';
+import { seeded } from './collage.js?v=20261223175643';
+import { fontStack } from './fonts.js?v=20261223175643';
+import { contrastText } from './render.js?v=20261223175643';
+import { charTimer, markOffsets, speechTimeline } from './voice-align.js?v=20261223175643';
+import { PLACES, sceneText } from './motion-script.js?v=20261223175643';
+import { AUDIO_RATE, H, mixTracks, W } from './reel-encode.js?v=20261223175643';
 
 const STEP_FPS = 12;       // 조각이 움직이는 초당 횟수
 const LEAD = 0.4;          // 장면이 열리고 읽기 시작까지(초)

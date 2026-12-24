@@ -459,8 +459,10 @@ button.fmt-btn svg { width: 14px; height: 14px; }
 .typo-idea { width: 100%; box-sizing: border-box; padding: 6px 9px; font-size: 13px; line-height: 1.5; resize: vertical; }
 .typo-size input { flex: 1; min-width: 0; padding: 0; border: 0; accent-color: var(--sub); }
 .typo-size output { min-width: 40px; text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
-.typo-paint [aria-pressed="true"] { background: var(--sub); border-color: var(--sub); color: #fff; }
-.slide-card.painting canvas { touch-action: none; }
+.typo-arrange { flex-wrap: wrap; }
+.typo-line select.typo-unit { flex: none; width: auto; }
+.typo-paint [aria-pressed="true"], .typo-arrange [aria-pressed="true"] { background: var(--sub); border-color: var(--sub); color: #fff; }
+.slide-card.painting canvas, .slide-card.arranging canvas { touch-action: none; }
 .typo-shade .check { flex: none; margin: 0; font-size: 12px; }
 .typo-shade .check input { flex: none; }
 .typo-shade { min-height: 24px; }

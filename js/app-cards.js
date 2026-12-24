@@ -1,13 +1,13 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261223160418';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261223160418';
-import { formatKrw, formatUsd } from './pricing.js?v=20261223160418';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261223160418';
-import { CUR_PLACEHOLDERS } from './curation.js?v=20261223160418';
-import { loadGlyphs } from './fonts.js?v=20261223160418';
-import { COLLAGE_FONTS } from './collage.js?v=20261223160418';
-import { isPixel } from './pixel.js?v=20261223160418';
+import { issueText, liveIssues } from './fact-check.js?v=20261223175643';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261223175643';
+import { formatKrw, formatUsd } from './pricing.js?v=20261223175643';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261223175643';
+import { CUR_PLACEHOLDERS } from './curation.js?v=20261223175643';
+import { loadGlyphs } from './fonts.js?v=20261223175643';
+import { COLLAGE_FONTS } from './collage.js?v=20261223175643';
+import { isPixel } from './pixel.js?v=20261223175643';
 import {
   touched,
   $,
@@ -32,17 +32,19 @@ import {
   UPSCALE_WARN,
   drawsImage,
   usesImage,
-} from './app-state.js?v=20261223160418';
-import { changed, notify } from './app-ui.js?v=20261223160418';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261223160418';
-import { hasFiles, setUploadedImage } from './app-media.js?v=20261223160418';
-import { clearLogo, setLogo } from './app-logo.js?v=20261223160418';
-import { drawStickers } from './stickers.js?v=20261223160418';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261223160418';
-import { pickPiece } from './letter-paint.js?v=20261223160418';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261223160418';
-import { generate, updateActions } from './app-generate.js?v=20261223160418';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261223160418';
+} from './app-state.js?v=20261223175643';
+import { changed, notify } from './app-ui.js?v=20261223175643';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261223175643';
+import { hasFiles, setUploadedImage } from './app-media.js?v=20261223175643';
+import { clearLogo, setLogo } from './app-logo.js?v=20261223175643';
+import { drawStickers } from './stickers.js?v=20261223175643';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261223175643';
+import { initLetters, placeLetterBox } from './app-letters.js?v=20261223175643';
+import { drawGroups, hitLetter } from './letter-split.js?v=20261223175643';
+import { pickPiece } from './letter-paint.js?v=20261223175643';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261223175643';
+import { generate, updateActions } from './app-generate.js?v=20261223175643';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261223175643';
 
 // ── 미리보기 ───────────────────────────────────
 
@@ -101,6 +103,10 @@ export function createCard(slot) {
       <textarea class="inline-edit" rows="1" spellcheck="false" hidden></textarea>
       <div class="sticker-box" hidden>
         <button type="button" class="sticker-del" title="스티커 삭제 (Delete)" aria-label="스티커 삭제">✕</button>
+        <span class="sticker-rotate" title="끌어서 회전" aria-hidden="true">↻</span>
+        <span class="sticker-handle" title="끌어서 크기" aria-hidden="true"></span>
+      </div>
+      <div class="sticker-box letter-box" hidden>
         <span class="sticker-rotate" title="끌어서 회전" aria-hidden="true">↻</span>
         <span class="sticker-handle" title="끌어서 크기" aria-hidden="true"></span>
       </div>
@@ -193,6 +199,7 @@ export function createCard(slot) {
     imgTextStyle: root.querySelector('.imgtext-style'),
     itemFit: root.querySelector('.item-fit'),
     stickerBox: root.querySelector('.sticker-box'),
+    letterBox: root.querySelector('.letter-box'),
     bookHint: root.querySelector('.book-hint'),
     ctaEmptyHint: root.querySelector('.cta-empty-hint'),
     stickerRow: root.querySelector('.sticker-row'),
@@ -216,6 +223,7 @@ export function createCard(slot) {
   const slideOf = () => slides().find((s) => s.slot.id === slot.id);
   if (slot.id === 'cover') initTypoRow(card);
   initCardStickers(card, slot, () => renderCardSoon(slot.id));
+  if (slot.id === 'cover') initLetters(card, slot, () => renderCardSoon(slot.id));
   // 이미지 강조형: 글자 위치(상단·중단·하단)와 처리(그림자·띠)
   card.imgTextPos.innerHTML = IMAGE_TEXT_POS.map((o) => `<option value="${o.id}">글자 ${o.label}</option>`).join('');
   card.imgTextStyle.innerHTML = IMAGE_TEXT_STYLES.map((o) => `<option value="${o.id}">${o.label}</option>`).join('');
@@ -414,18 +422,24 @@ export function createCard(slot) {
   // 타이포그래피 썸네일: 글자 그림을 끌어서 옮김. 글자 앞에 선 주인공 위에서는 주인공이 움직임
   const within = (pt, f) => Boolean(f && pt.x >= f.x && pt.x <= f.x + f.w && pt.y >= f.y && pt.y <= f.y + f.h);
   const onSubject = (pt) => within(pt, card.imageFrame?.subject);
-  const onLetters = (pt) => Boolean(card.letterFrame) && !card.editing && within(pt, card.letterFrame) && !onSubject(pt);
+  const onLetters = (pt) => Boolean(card.letterFrame) && !card.editing && within(pt, card.letterArea) && !onSubject(pt);
   const setTypo = (patch) => { slot.typo = { ...slot.typo, ...patch }; renderCardSoon(slot.id); };
   let letterPan = null;
   let moved = 0;
   // 조각 칠하기: 누르거나 문지른 자리의 조각을 고른 색으로. 이미 그 색인 조각에서 시작하면 원래 색으로 되돌림
-  const onPaint = (pt) => Boolean(card.painting) && !card.editing && within(pt, card.letterFrame);
+  const onPaint = (pt) => Boolean(card.painting) && !card.editing && within(pt, card.letterArea);
   let brush = null;
   const paintAt = (pt) => {
     const f = card.letterFrame;
     const img = slot.lettering;
     if (!f || !img) return;
-    const hit = pickPiece(img, (pt.x - f.x) / f.w, (pt.y - f.y) / f.h, 8 * (canvas.width / canvas.clientWidth) * (img.naturalWidth / f.w));
+    let [u, v] = [(pt.x - f.x) / f.w, (pt.y - f.y) / f.h];
+    if (slot.typo.split) { // 옮긴 글자는 처음 자리로 되돌려 찾음
+      const on = hitLetter(slot.typo.split, u, (pt.y - f.y) / f.w, 8 * (canvas.width / canvas.clientWidth) / f.w);
+      if (!on) return;
+      [u, v] = [on.x, (on.y * f.w) / f.h];
+    }
+    const hit = pickPiece(img, u, v, 8 * (canvas.width / canvas.clientWidth) * (img.naturalWidth / f.w));
     if (!hit) return;
     brush.tone ??= hit.tone; // 글자를 문지르다 테두리·그림자까지 칠하지 않게, 처음 누른 것과 원래 색이 같은 조각만
     if (hit.tone !== brush.tone) return;
@@ -645,6 +659,9 @@ export function drawCard(card, slide, width, height, fonts, exporting = false) {
   slide.slot.overflow = result.overflow;
   card.uncut = Boolean(result.uncut);
   card.letterFrame = result.letterFrame ?? null;
+  card.letterArea = result.letterArea ?? card.letterFrame;
+  placeLetterBox(card, slide.slot);
+  if (!exporting && card.letters?.fixing && card.letterFrame && slide.slot.typo.split) drawGroups(card.canvas.getContext('2d'), slide.slot.lettering, slide.slot.typo.split, card.letterFrame);
   card.imageFrame = slide.slot.image && usesImage(slide) ? result.imageFrame : null;
 }
 

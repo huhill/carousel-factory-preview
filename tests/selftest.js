@@ -896,6 +896,94 @@ const CHECKS = [
     await pick(before);
     return `메뉴=${hidden && shown && row.hidden} 버튼=${label} 오림=${img.naturalWidth}x${img.naturalHeight} 이동=${dy} 칠=${inks.join('/')} 어둡게=${corner}`;
   }],
+  ['타이포 글자 배치 (나누기·옮기기·칠하기·되돌리기)', async (win, doc) => {
+    const card = doc.querySelector('[data-id="cover"]');
+    const canvas = card.querySelector('canvas');
+    const row = card.querySelector('.typo-row');
+    const q = (s) => row.querySelector(s);
+    const sel = card.querySelector('.layout-select');
+    const before = sel.value;
+    const { lettering: L, appState: S } = await loadHook(win);
+    // 네모로 그린 '가나 다라 / 마바': 글자마다 획 둘 (왼쪽 덩어리 + 오른쪽 기둥)
+    const g = doc.createElement('canvas');
+    g.width = 900; g.height = 500;
+    const x = g.getContext('2d');
+    x.fillStyle = '#00ff00'; x.fillRect(0, 0, 900, 500);
+    x.fillStyle = '#ffffff';
+    [[40, 40], [230, 40], [480, 40], [670, 40], [40, 260], [230, 260]].forEach(([a, b]) => { x.fillRect(a, b + 20, 90, 120); x.fillRect(a + 105, b, 50, 170); });
+    const img = new win.Image();
+    img.src = L.cutLettering(g);
+    await img.decode();
+    const title = S.state.title;
+    S.state.title = '가나 다라\n마바';
+    S.state.cover.lettering = img;
+    S.state.cover.typo = L.normalizeTypo({ style: 'angular', title: S.state.title, lines: ['가나 다라', '마바'] });
+    sel.value = 'typo';
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 600);
+    q('[data-act="arrange"]').click();
+    for (let i = 0; i < 60 && !S.state.cover.typo.split; i++) await sleep(50);
+    await settle(win, 400);
+    const typo = () => S.state.cover.typo;
+    const runs = {};
+    typo().split.map.split('.').forEach((r) => { const [k, n] = r.split(':').map((v) => parseInt(v, 36)); if (k) runs[k] = (runs[k] ?? 0) + n; });
+    const even = Object.values(runs).every((n) => Math.abs(n / runs[1] - 1) < 0.1);
+    // 카드 폭의 90% 에 맞춰 그려지므로 그림 좌표 → 화면 좌표
+    const s = (canvas.width * 0.9) / img.naturalWidth;
+    const left = canvas.width * 0.05;
+    const topY = 60 * (canvas.width / 1080);
+    const at = (px, py) => { const r = canvas.getBoundingClientRect(); const k = r.width / canvas.width; return { clientX: r.left + (left + (px - 40) * s) * k, clientY: r.top + (topY + (py - 40) * s) * k }; };
+    const fire = (el, t, p) => el.dispatchEvent(new win.PointerEvent(t, { ...p, pointerId: 9, pointerType: 'mouse', bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1 }));
+    const drag = async (el, a, b) => { fire(el, 'pointerdown', a); fire(win, 'pointermove', b); fire(win, 'pointerup', b); await settle(win, 1200); };
+    const say = () => typo().split.moves.map((m) => m.map((v) => (Math.round(v * 100) / 100).toString()).join(',')).join(' ');
+    await drag(canvas, at(530, 120), at(530, 320)); // 낱말 '다라' 를 아래로
+    const word = say();
+    const box = card.querySelector('.letter-box');
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+    const c = mid(box);
+    const h = mid(box.querySelector('.sticker-handle'));
+    await drag(box.querySelector('.sticker-handle'), h, { clientX: c.clientX + (h.clientX - c.clientX) * 0.8, clientY: c.clientY + (h.clientY - c.clientY) * 0.8 });
+    const scaled = typo().split.moves[2][0].toFixed(2);
+    const up = mid(box.querySelector('.sticker-rotate'));
+    await drag(box.querySelector('.sticker-rotate'), up, { clientX: c.clientX + (c.clientY - up.clientY), clientY: c.clientY }); // 90도
+    const turned = typo().split.moves[2][1].toFixed(2);
+    doc.getElementById('undoBtn').click();
+    await settle(win, 400);
+    const undone = typo().split.moves[2][1].toFixed(2);
+    // 조각 넘기기: '가' 의 기둥을 '나' 로
+    q('[data-act="fix"]').click();
+    await settle(win, 300);
+    await drag(canvas, at(170, 120), at(275, 120));
+    const given = {};
+    typo().split.map.split('.').forEach((r) => { const [k, n] = r.split(':').map((v) => parseInt(v, 36)); given[k] = (given[k] ?? 0) + n; });
+    q('[data-act="fix"]').click();
+    // 옮긴 글자 칠하기
+    q('[data-act="paint"]').click();
+    q('.typo-paint-color').value = '#3366ff';
+    await settle(win, 300);
+    const [, , mx, my] = typo().split.moves[2];
+    const z = typo().split.moves[2][0];
+    const iw = img.naturalWidth;
+    const spot = at(40 + mx * iw + (525 - 40) * z, 40 + my * iw + (120 - 40) * z);
+    fire(canvas, 'pointerdown', spot);
+    fire(canvas, 'pointerup', spot);
+    await settle(win, 400);
+    const r = canvas.getBoundingClientRect();
+    const ink = [...canvas.getContext('2d').getImageData((spot.clientX - r.left) * (canvas.width / r.width), (spot.clientY - r.top) * (canvas.width / r.width), 1, 1).data].slice(0, 3).join(',');
+    q('[data-act="paint"]').click();
+    const kept = JSON.stringify(L.normalizeTypo(JSON.parse(JSON.stringify(typo()))).split) === JSON.stringify(typo().split);
+    const bad = L.normalizeTypo({ split: { ...typo().split, map: '1:5' } }).split;
+    q('[data-act="home"]').click();
+    await settle(win, 300);
+    const home = typo().split.moves.every((m) => m.join() === '1,0,0,0') && q('[data-act="home"]').hidden;
+    S.state.title = title;
+    S.state.cover.lettering = null;
+    S.state.cover.typo = L.normalizeTypo(null);
+    sel.value = before;
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 600);
+    return `글자=${Object.keys(runs).length} 고름=${even} 낱말=${word} 크기=${scaled} 회전=${turned}→${undone} 넘김=${given[2] > given[1] * 1.5} 칠=${ink} 저장=${kept}/${bad} 처음=${home} 형식=${before}→${S.state.cover.layout}`;
+  }],
   ['큐레이션 A·B·C (가짜 응답)', async (win, doc) => {
     const v = new URL(doc.querySelector('script[type="module"]').src).search;
     const { resolveKind } = await import(`../js/notice.js${v}`);

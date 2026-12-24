@@ -46,14 +46,16 @@ function mainColors(px, w, h) {
 }
 
 const maps = new WeakMap();
-/** 글자 그림 → { piece: 픽셀마다 조각 번호(0 = 없음), list: 조각들, order: 조각 순으로 늘어놓은 픽셀 }. 그림마다 한 번만 계산 */
-function piecesOf(img) {
+/** 글자 그림 → { piece: 픽셀마다 조각 번호(0 = 없음), list: 조각들, order: 조각 순으로 늘어놓은 픽셀, ink: 투명하지 않은 픽셀 }. 그림마다 한 번만 계산 */
+export function piecesOf(img) {
   if (maps.has(img)) return maps.get(img);
   const { data: { data: px }, w, h } = pixelsOf(img);
   const colors = mainColors(px, w, h);
   const n = w * h;
   const tone = new Uint8Array(n);
+  const ink = new Uint8Array(n);
   for (let p = 0, i = 0; p < n; p++, i += 4) {
+    if (px[i + 3]) ink[p] = 1;
     if (px[i + 3] < 200) continue;
     let best = NEAR;
     colors.forEach((c, k) => { const d = dist(px, i, c); if (d < best) { best = d; tone[p] = k + 1; } });
@@ -83,7 +85,7 @@ function piecesOf(img) {
       end = from;
     } else list.push({ from, end, tone: tone[start] - 1 });
   }
-  const map = { w, h, colors, piece, order, list };
+  const map = { w, h, colors, piece, order, list, ink };
   maps.set(img, map);
   return map;
 }
