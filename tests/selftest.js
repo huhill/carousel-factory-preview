@@ -984,7 +984,7 @@ const CHECKS = [
     await settle(win, 600);
     return `글자=${Object.keys(runs).length} 고름=${even} 낱말=${word} 크기=${scaled} 회전=${turned}→${undone} 넘김=${given[2] > given[1] * 1.5} 칠=${ink} 저장=${kept}/${bad} 처음=${home} 형식=${before}→${S.state.cover.layout}`;
   }],
-  ['큐레이션 A·B·C (가짜 응답)', async (win, doc) => {
+  ['큐레이션 (가짜 응답)', async (win, doc) => {
     const v = new URL(doc.querySelector('script[type="module"]').src).search;
     const { resolveKind } = await import(`../js/notice.js${v}`);
     const { appState, autoJob } = await loadHook(win);
@@ -994,6 +994,8 @@ const CHECKS = [
       '주말에 가기 좋은 동네책방 모음\n『가 책방』 골목 안쪽\n• 나 책방: 옥상이 있다\n• 다 책방: 밤까지 연다\n• 라 책방: 고양이가 산다',
       '추천 도서 증정 행사\n일시: 1월 5일 오후 3시\n장소: 1층 로비\n대상: 누구나\n신청: 선착순 20명',
       '1. 왕은 배를 띄웠다.\n2. 배는 돌아오지 않았다.\n3. 사람들은 기다렸다.',
+      '# 추천 영화 3편\n## 01. 《가》(1991)\n글\n## 02. 《나》(1999)\n글\n## 03. 《다》(2004)\n글',
+      '추천받은 글\n---\n**가** 이야기\n---\n**나** 이야기\n---\n**다** 이야기\n---\n끝',
       '이 책은 추천할 만한 책이 아니라는 말을 들었다. 그래도 그는 끝까지 읽었다.',
     ].map((t) => resolveKind('auto', t)).join(',');
     const layouts = () => [...doc.querySelectorAll('.slide-card .layout-select')].filter((x) => !x.hidden).map((x) => x.value).join(',');
@@ -1014,7 +1016,8 @@ const CHECKS = [
     const third = doc.querySelector(`[data-id="${state.bodies[2].id}"] .msg`);
     const blank = `${doc.body.textContent.includes('이유를 비워 뒀어요: 셋째 책.')}/${!third.hidden && third.textContent.startsWith('추천 이유가 비어')}`;
     const facts = [...doc.querySelectorAll('.fact-row')].filter((r) => !r.hidden).length;
-    const picked = await compose('curA');
+    const picked = await compose('curation');
+    const shown = [...doc.querySelector('[data-id="' + state.bodies[0].id + '"] .layout-select').options].filter((o) => !o.hidden && o.value.startsWith('cur')).map((o) => o.value).join('/');
     doc.getElementById('composeKind').value = 'auto';
     // 한 장에서 바꾸면 항목 장 모두
     const first = doc.querySelector(`[data-id="${state.bodies[0].id}"]`);
@@ -1057,7 +1060,7 @@ const CHECKS = [
     const job = { id: 'selftestcur', attempt: 1, createdAt: 1, status: 'queued', name: '검사', source: CURATION_TEXT, count: 'auto', tone: 'default', modern: null, needsReview: true, base: { ...base, origin: null, coverLayout: 'classic' } };
     await autoJob.startJob(job, 'sk-selftest-dummy', () => {});
     const made = job.draft ? `${job.draft.bodies.map((b) => `${b.layout}:${b.item.name}`).join('|')} 그림요청=${job.requests.map((r) => r.key).join()}` : job.error;
-    return `${guess} || ${auto} 확인필요=${facts} 빈이유안내=${blank} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
+    return `${guess} 고를수있는것=${shown} || ${auto} 확인필요=${facts} 빈이유안내=${blank} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
   }],
 ];
 

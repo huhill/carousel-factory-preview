@@ -1,9 +1,9 @@
 // 장 관리: 추가 · 삭제 · 순서 끌기 · 형식 변경 · 일정 공지 편집
 
-import { MAX_BODY_COUNT, SCHEDULE_DEFAULTS } from './config.js?v=20261223175643';
-import { $, COLOR_SWATCHES, curationStyle, isItemLayout, layoutById, makeBody, MAX_SCHEDULE_ROWS, saveDraft, slides, state } from './app-state.js?v=20261223175643';
-import { changed } from './app-ui.js?v=20261223175643';
-import { cards, renderNow } from './app-cards.js?v=20261223175643';
+import { MAX_BODY_COUNT, SCHEDULE_DEFAULTS } from './config.js?v=20261224154943';
+import { $, COLOR_SWATCHES, curationStyle, isItemLayout, layoutById, makeBody, MAX_SCHEDULE_ROWS, saveDraft, slides, state } from './app-state.js?v=20261224154943';
+import { changed } from './app-ui.js?v=20261224154943';
+import { cards, renderNow } from './app-cards.js?v=20261224154943';
 
 export function openScheduleEditor(body) {
   renderScheduleEditor($('scheduleEditor'), body);
@@ -13,9 +13,8 @@ export function openScheduleEditor(body) {
 
 export function setBodyLayout(body, layout) {
   body.layout = layoutById(layout).id;
-  // 큐레이션 A·B·C 는 세트가 한 모양이어야 하므로, 한 장에서 바꾸면 항목 장 모두 같이 바꿈
+  // 큐레이션은 세트가 한 모양이어야 하므로, 한 장에서 바꾸면 항목 장 모두 같이 바꿈
   if (isItemLayout(body.layout)) {
-    state.settings.curStyle = body.layout;
     for (const b of state.bodies) if (isItemLayout(b.layout)) b.layout = body.layout;
   }
   if (body.layout === 'schedule' && !body.schedule.rows.length) {

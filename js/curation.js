@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261223175643';
-import { fontStack } from './fonts.js?v=20261223175643';
+import { hasAlpha } from './cutout.js?v=20261224154943';
+import { fontStack } from './fonts.js?v=20261224154943';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
@@ -68,11 +68,14 @@ function block(e, { x, w, nameSize, nameMin, color, sub, nameLines = 2 }) {
   };
 }
 
+/** 첫 줄이 통째로 따옴표 한마디이고 아래에 소개가 이어지면, 한마디만 굵게 */
+const boldQuote = (text) => (text ?? '').replace(/^\s*([“"][^\n*]+[”"])[ \t]*(?=\n+\s*\S)/, '**$1**');
+
 function notes(e, { x, w, color, sub, size = 42, metaSize = 33 }) {
   const { fonts, slide } = e;
   const font = fonts.body;
   return {
-    reason: para(e, { field: 'text', text: slide.text, hint: CUR_PLACEHOLDERS.text, font, weight: font.weights.body, x, w, size, min: 32, lh: 1.5, maxLines: 5, color }),
+    reason: para(e, { field: 'text', text: boldQuote(slide.text), hint: CUR_PLACEHOLDERS.text, font, weight: font.weights.body, x, w, size, min: 32, lh: 1.5, maxLines: 5, color }),
     meta: para(e, { field: 'meta', text: slide.item.meta, hint: CUR_PLACEHOLDERS.meta, font, weight: font.weights.body, x, w, size: metaSize, min: 26, lh: 1.4, maxLines: 2, color: sub }),
   };
 }
@@ -296,7 +299,7 @@ function sharedSize({ ctx, kit }, texts, font, weight, { size, min, maxW, tracki
 
 function drawList(e) {
   const { ctx, W, H, s, fonts, slide, kit, C, foot } = e;
-  const style = slide.style ?? 'curC';
+  const style = slide.style ?? 'curA';
   const m = MARGIN * s;
   const items = slide.items.map((it) => ({ ...it, name: oneLine(it.name) || '…', meta: oneLine(it.meta) }));
   const bg = style === 'curB' ? C.accent : style === 'curC' ? C.mark : C.bg;
@@ -325,7 +328,9 @@ function drawList(e) {
 function listRows(e, { items, head, ink, bg, m, foot, big }) {
   const { ctx, W, H, s, fonts, kit } = e;
   const font = fonts.title;
-  const title = head(big ? { size: 46, min: 36, maxLines: 2 } : { size: 92, min: 52, maxLines: 2 });
+  // 조금만 줄이면 한 줄에 들어가는 제목은 한 줄로 ('6편'만 다음 줄로 떨어지지 않게)
+  const single = big ? null : head({ size: 92, min: 74, maxLines: 1 });
+  const title = single && !single.overflow ? single : head(big ? { size: 46, min: 36, maxLines: 2 } : { size: 92, min: 52, maxLines: 2 });
   kit.textLayer(ctx);
   title.draw(m);
   const top = m + title.h + (big ? 40 : 64) * s;

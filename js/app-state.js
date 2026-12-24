@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261223175643';
+import { isPixel } from './pixel.js?v=20261224154943';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,12 +10,12 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261223175643';
-import { contrastText } from './render.js?v=20261223175643';
-import { normalizeTypo, pickedStyle } from './lettering.js?v=20261223175643';
-import { readOrigin } from './compose.js?v=20261223175643';
-import { readIssues } from './fact-check.js?v=20261223175643';
-import { fontById } from './fonts.js?v=20261223175643';
+} from './config.js?v=20261224154943';
+import { contrastText } from './render.js?v=20261224154943';
+import { normalizeTypo, pickedStyle } from './lettering.js?v=20261224154943';
+import { readOrigin } from './compose.js?v=20261224154943';
+import { readIssues } from './fact-check.js?v=20261224154943';
+import { fontById } from './fonts.js?v=20261224154943';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';
@@ -52,9 +52,8 @@ export const normalizeItem = (it) => ({
   fit: ['cover', 'contain'].includes(it?.fit) ? it.fit : 'auto',
 });
 export const isItemLayout = (id) => Boolean(layoutById(id).item);
-/** 이 세트의 큐레이션 모양: 항목 장이 쓰는 것, 없으면 마지막에 고른 것 */
-export const curationStyle = () => state.bodies.find((b) => isItemLayout(b.layout))?.layout
-  ?? (isItemLayout(state.settings.curStyle) ? state.settings.curStyle : 'curC');
+/** 이 세트의 큐레이션 모양: 항목 장이 쓰는 것 (예전에 B·C 로 만든 세트는 그대로), 없으면 A */
+export const curationStyle = () => state.bodies.find((b) => isItemLayout(b.layout))?.layout ?? 'curA';
 export const makeBody = (text = '', layout = SLIDE_LAYOUTS[0].id, schedule = null, credit = '', item = null) => ({
   ...makeSlot(`body-${++uid}`), text, layout: layoutById(layout).id, schedule: normalizeSchedule(schedule), item: normalizeItem(item), credit,
   textPos: 'bottom', textStyle: 'shadow', creditMark: true,

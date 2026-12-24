@@ -1,15 +1,15 @@
 // 캔버스 렌더러: 슬라이드 하나를 지정 해상도로 그립니다.
 // 모든 수치는 1080px 기준으로 잡고 짧은 변 길이에 비례해 축소/확대합니다.
 
-import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261223175643';
-import { fontStack } from './fonts.js?v=20261223175643';
-import { isPixel } from './pixel.js?v=20261223175643';
-import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261223175643';
-import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261223175643';
-import { paintedLettering } from './letter-paint.js?v=20261223175643';
-import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261223175643';
-import { drawCuration } from './curation.js?v=20261223175643';
-import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261223175643';
+import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261224154943';
+import { fontStack } from './fonts.js?v=20261224154943';
+import { isPixel } from './pixel.js?v=20261224154943';
+import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261224154943';
+import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261224154943';
+import { paintedLettering } from './letter-paint.js?v=20261224154943';
+import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261224154943';
+import { drawCuration } from './curation.js?v=20261224154943';
+import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261224154943';
 
 /** 이번 렌더의 색: config 의 브랜드 색 + 설정에서 바꾼 색 */
 let C = { ...BRAND.colors };

@@ -1,13 +1,13 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261223175643';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261223175643';
-import { formatKrw, formatUsd } from './pricing.js?v=20261223175643';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261223175643';
-import { CUR_PLACEHOLDERS } from './curation.js?v=20261223175643';
-import { loadGlyphs } from './fonts.js?v=20261223175643';
-import { COLLAGE_FONTS } from './collage.js?v=20261223175643';
-import { isPixel } from './pixel.js?v=20261223175643';
+import { issueText, liveIssues } from './fact-check.js?v=20261224154943';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261224154943';
+import { formatKrw, formatUsd } from './pricing.js?v=20261224154943';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261224154943';
+import { CUR_PLACEHOLDERS } from './curation.js?v=20261224154943';
+import { loadGlyphs } from './fonts.js?v=20261224154943';
+import { COLLAGE_FONTS } from './collage.js?v=20261224154943';
+import { isPixel } from './pixel.js?v=20261224154943';
 import {
   touched,
   $,
@@ -32,19 +32,19 @@ import {
   UPSCALE_WARN,
   drawsImage,
   usesImage,
-} from './app-state.js?v=20261223175643';
-import { changed, notify } from './app-ui.js?v=20261223175643';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261223175643';
-import { hasFiles, setUploadedImage } from './app-media.js?v=20261223175643';
-import { clearLogo, setLogo } from './app-logo.js?v=20261223175643';
-import { drawStickers } from './stickers.js?v=20261223175643';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261223175643';
-import { initLetters, placeLetterBox } from './app-letters.js?v=20261223175643';
-import { drawGroups, hitLetter } from './letter-split.js?v=20261223175643';
-import { pickPiece } from './letter-paint.js?v=20261223175643';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261223175643';
-import { generate, updateActions } from './app-generate.js?v=20261223175643';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261223175643';
+} from './app-state.js?v=20261224154943';
+import { changed, notify } from './app-ui.js?v=20261224154943';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261224154943';
+import { hasFiles, setUploadedImage } from './app-media.js?v=20261224154943';
+import { clearLogo, setLogo } from './app-logo.js?v=20261224154943';
+import { drawStickers } from './stickers.js?v=20261224154943';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261224154943';
+import { initLetters, placeLetterBox } from './app-letters.js?v=20261224154943';
+import { drawGroups, hitLetter } from './letter-split.js?v=20261224154943';
+import { pickPiece } from './letter-paint.js?v=20261224154943';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261224154943';
+import { generate, updateActions } from './app-generate.js?v=20261224154943';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261224154943';
 
 // ── 미리보기 ───────────────────────────────────
 

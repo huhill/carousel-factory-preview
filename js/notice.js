@@ -29,7 +29,8 @@ export function looksLikeNotice(source) {
 // ── 책·장소·물건을 골라 소개하는 목록 글 ──
 // 글머리에 '고른 목록'이라는 말이 있고, 번호·제목으로 나눈 항목이 셋 이상일 때만
 const PICKS = /추천|큐레이션|모음|모아\s*(봤|보았|뒀|두었)|골라\s*(봤|보았|뒀)|베스트|\bBEST\b|\bTOP\s*\d|(\d+|[두세네]|다섯|여섯|일곱|여덟)\s*(선|권|곳|편|종)(?![가-힣])|[가-힣](기|때)\s*좋은|(볼|갈|읽을|먹을|들을|살|가\s*볼|해\s*볼)\s*만한/i;
-const HEAD = /^[ \t]*(?:(\d{1,2})\s*[.)위번:]|([①-⑳])|[-•·▶▪◆■*✔]|\[[^\]\n]{1,30}\]\s*$)\s*(.*)$/gmu;
+// 앞에 붙은 마크다운 제목(##)·굵게(**)는 건너뛰고, '---' 구분선은 항목으로 세지 않음
+const HEAD = /^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(?:(\d{1,2})\s*[.)위번:]|([①-⑳])|[-•·▶▪◆■*✔](?![-*])|\[[^\]\n]{1,30}\]\s*$)\s*(.*)$/gmu;
 const TITLED = /『([^』\n]+)』|《([^》\n]+)》|〈([^〉\n]+)〉/g;
 
 /** 골라 소개하는 목록 글로 보이면 true */
@@ -39,7 +40,7 @@ export function looksLikeCuration(source) {
   // '일시: …' 같은 안내 항목은 소개하는 대상이 아님
   const heads = [...text.matchAll(HEAD)].filter((m) => !new RegExp(LABEL.source, 'mu').test(m[3] || m[0]) && !/^\s*(#|$)/.test(m[3] ?? '-'));
   if (heads.length >= 3) return true;
-  const lines = text.split('\n').filter((l) => /^\s*(『[^』]+』|《[^》]+》|〈[^〉]+〉)/.test(l));
+  const lines = text.split('\n').filter((l) => /^\s*(?:#{1,6}\s+)?(?:\*\*)?(『[^』]+』|《[^》]+》|〈[^〉]+〉)/.test(l));
   return new Set(lines.map((l) => l.match(TITLED)?.[0])).size >= 3;
 }
 
