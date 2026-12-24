@@ -1,7 +1,7 @@
 // 모션그래픽 릴스 1단계: 원문 + 카드 글 → 장면표(대본·소품·움직임). AI 는 글로 된 표만 쓰고, 그림과 움직임은 앱이 맡음
 
-import { TEXT_MODEL } from './config.js?v=20261224163610';
-import { requestStructured } from './providers/openai-text.js?v=20261224163610';
+import { TEXT_MODEL } from './config.js?v=20261224164555';
+import { requestStructured } from './providers/openai-text.js?v=20261224164555';
 
 export const PLACES = { 'far-left': 0.15, left: 0.29, center: 0.5, right: 0.71, 'far-right': 0.85 };
 export const SIZES = ['s', 'm', 'l'];

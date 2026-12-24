@@ -1,16 +1,16 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261224163610';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261224163610';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261224163610';
-import { resolveKind } from './notice.js?v=20261224163610';
-import { composeOnce } from './compose-check.js?v=20261224163610';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261224163610';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261224163610';
-import { $, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261224163610';
-import { changed, notify } from './app-ui.js?v=20261224163610';
-import { toggleSettings } from './app-settings.js?v=20261224163610';
-import { updateActions } from './app-generate.js?v=20261224163610';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261224164555';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261224164555';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261224164555';
+import { resolveKind } from './notice.js?v=20261224164555';
+import { composeOnce } from './compose-check.js?v=20261224164555';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261224164555';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261224164555';
+import { $, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261224164555';
+import { changed, notify } from './app-ui.js?v=20261224164555';
+import { toggleSettings } from './app-settings.js?v=20261224164555';
+import { updateActions } from './app-generate.js?v=20261224164555';
 
 // ── 시작 ───────────────────────────────────────
 

@@ -1,22 +1,22 @@
 // 모션그래픽 릴스 화면: 대본 만들기 → 확인·수정 → 그림·음성 만들기 → 미리보기 → MP4
 //  카드뉴스 그림은 그대로 두고, 릴스용 조각 그림(소품 시트 2장 + 빈 배경 2장)을 따로 그림
 
-import { VOICE_MODEL } from './config.js?v=20261224163610';
-import { loadGlyphs } from './fonts.js?v=20261224163610';
-import { extractPalette } from './palette.js?v=20261224163610';
-import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, recordUsage } from './pricing.js?v=20261224163610';
-import { getProvider } from './providers/index.js?v=20261224163610';
-import { sameness, speak } from './providers/openai-voice.js?v=20261224163610';
-import { loadImage, plainText } from './render.js?v=20261224163610';
-import { $, currentFonts, currentModel, hasContent, checkedText, slides, spotColor, state, touched } from './app-state.js?v=20261224163610';
-import { notify } from './app-ui.js?v=20261224163610';
-import { updateActions } from './app-generate.js?v=20261224163610';
-import { trackOf, usdFromUsage, voiceChoice, voiceUsdForChars } from './app-voice.js?v=20261224163610';
-import { motion } from './motion-state.js?v=20261224163610';
-import { SCENE_TYPES, sceneText, writeMotionScript } from './motion-script.js?v=20261224163610';
-import { backdropPrompt, SHEET_CELLS, sheetPrompt, splitSheet } from './motion-assets.js?v=20261224163610';
-import { buildAudio, createStage, stageText } from './motion-stage.js?v=20261224163610';
-import { AUDIO_RATE, encodeVideo, H, W } from './reel-encode.js?v=20261224163610';
+import { VOICE_MODEL } from './config.js?v=20261224164555';
+import { loadGlyphs } from './fonts.js?v=20261224164555';
+import { extractPalette } from './palette.js?v=20261224164555';
+import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, recordUsage } from './pricing.js?v=20261224164555';
+import { getProvider } from './providers/index.js?v=20261224164555';
+import { sameness, speak } from './providers/openai-voice.js?v=20261224164555';
+import { loadImage, plainText } from './render.js?v=20261224164555';
+import { $, currentFonts, currentModel, hasContent, checkedText, slides, spotColor, state, touched } from './app-state.js?v=20261224164555';
+import { notify } from './app-ui.js?v=20261224164555';
+import { updateActions } from './app-generate.js?v=20261224164555';
+import { trackOf, usdFromUsage, voiceChoice, voiceUsdForChars } from './app-voice.js?v=20261224164555';
+import { motion } from './motion-state.js?v=20261224164555';
+import { SCENE_TYPES, sceneText, writeMotionScript } from './motion-script.js?v=20261224164555';
+import { backdropPrompt, SHEET_CELLS, sheetPrompt, splitSheet } from './motion-assets.js?v=20261224164555';
+import { buildAudio, createStage, stageText } from './motion-stage.js?v=20261224164555';
+import { AUDIO_RATE, encodeVideo, H, W } from './reel-encode.js?v=20261224164555';
 
 const IMAGES = [['sheet1', '소품 1'], ['sheet2', '소품 2'], ['A', '배경 A'], ['B', '배경 B']];
 const QUALITY = 'medium';

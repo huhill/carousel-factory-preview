@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261224163610';
-import { fontStack } from './fonts.js?v=20261224163610';
+import { hasAlpha } from './cutout.js?v=20261224164555';
+import { fontStack } from './fonts.js?v=20261224164555';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
@@ -113,13 +113,13 @@ function placeWhole({ ctx, s, kit }, image, { cx, cy, maxW, maxH, focus, range =
   if (track) kit.setFrame({ ...(clip ? { x: clip[0], y: clip[1], w: clip[2], h: clip[3] } : { x, y, w, h }), overflowX: -range[0], overflowY: -range[1], scale, zoom });
 }
 
-/** 사진 칸: 꽉 채우거나, 통째로 보여줄 그림이면 옅은 색 판 위에 (keep: 통째로 올릴 때 아래에 비워 둘 높이) */
-function photoPanel(e, x, y, w, h, keep = 0) {
+/** 사진 칸: 꽉 채우거나, 통째로 보여줄 그림이면 옅은 색 판 위에 */
+function photoPanel(e, x, y, w, h) {
   const { ctx, slide, kit, C } = e;
   if (!isWhole(slide.image, slide.item.fit)) { kit.drawImageCover(ctx, slide.image, x, y, w, h, slide.focus, true, kit.photoFx); return; }
   ctx.fillStyle = mix(C.bg, C.text, 0.1);
   ctx.fillRect(x, y, w, h);
-  placeWhole(e, slide.image, { cx: x + w / 2, cy: y + (h - keep) / 2, maxW: w * 0.84, maxH: (h - keep) * (keep ? 0.88 : 0.82), focus: slide.focus, range: [w, h], track: true, clip: [x, y, w, h] });
+  placeWhole(e, slide.image, { cx: x + w / 2, cy: y + h / 2, maxW: w * 0.84, maxH: h * 0.82, focus: slide.focus, range: [w, h], track: true, clip: [x, y, w, h] });
 }
 
 /** 보이는 획의 상자를 기준으로 큰 번호 놓기. 상자를 넘으면 줄임. @returns 획의 높이 */
@@ -158,22 +158,20 @@ function numberShade({ ctx, W, s, slide }, photoH) {
   ctx.fillRect(0, photoH - h, W, h);
 }
 
-/** 사진 아래쪽에 얹는 번호. 자리는 제목 정렬을 따름. bottom = 숫자 아래 끝 */
+/** 사진 아래쪽에 얹는 번호. 글 정렬과 상관없이 늘 왼쪽. bottom = 숫자 아래 끝 */
 function photoNumber(e, no, bottom) {
-  const { ctx, W, s, fonts, slide, kit, C } = e;
+  const { ctx, s, fonts, slide, kit, C } = e;
   const whole = isWhole(slide.image, slide.item.fit);
-  const m = MARGIN * s;
   const font = fonts.title;
   ctx.save();
   kit.setFont(ctx, font, font.weights.heavy, 132 * s, -0.05);
   ctx.textAlign = 'left';
   const t = ctx.measureText(no);
-  const w = t.actualBoundingBoxLeft + t.actualBoundingBoxRight;
   ctx.shadowColor = whole ? mix(C.bg, C.text, 0.1) : 'rgba(0,0,0,0.35)';
   ctx.shadowBlur = 18 * s;
   // 어두운 포인트 색은 어두워진 사진 위에서 안 보이므로 흰색
   ctx.fillStyle = whole ? accentInk(e) : kit.contrastRatio(C.accent, '#000000') >= 8 ? C.accent : '#ffffff';
-  ctx.fillText(no, kit.alignLeft(kit.align.title, m, W - m * 2, w) + t.actualBoundingBoxLeft, bottom - t.actualBoundingBoxDescent);
+  ctx.fillText(no, MARGIN * s + t.actualBoundingBoxLeft, bottom - t.actualBoundingBoxDescent);
   ctx.restore();
 }
 
@@ -186,12 +184,14 @@ function drawA(e) {
   ctx.fillRect(0, 0, W, H);
 
   const bottom = m + foot;
-  // 설명이 길면 사진 칸을 줄여 자리를 내줌 (사진은 적어도 카드의 30%)
-  const text = block(e, { x: m, w: W - m * 2, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36), lines: 8, maxH: H * 0.7 - 60 * s - bottom });
-  const need = 60 * s + text.h + bottom;
+  // 설명이 길면 사진 칸을 줄여 자리를 내줌 (사진은 적어도 카드의 30%).
+  // 넘길 때 사진·이름 자리가 들쭉날쭉하지 않게, 설명이 가장 긴 항목에 맞춘 높이를 세트 전체가 같이 씀
+  const measure = (it) => block({ ...e, slide: { ...slide, item: it, text: it.text } }, { x: m, w: W - m * 2, nameSize: 80, nameMin: 46, color: C.text, sub: mix(C.text, C.bg, 0.36), lines: 8, maxH: H * 0.7 - 60 * s - bottom });
+  const text = measure({ ...slide.item, text: slide.text });
+  const need = 60 * s + Math.max(text.h, ...slide.items.map((it) => measure(it).h)) + bottom;
   const photoH = Math.round(clamp(H - need, H * 0.3, H * 0.652));
   if (image) {
-    photoPanel(e, 0, 0, W, photoH, kit.align.title === 'center' ? 150 * s : 0); // 가운데 번호가 표지를 가리지 않게
+    photoPanel(e, 0, 0, W, photoH);
     numberShade(e, photoH);
   } else {
     ctx.fillStyle = C.accent;
@@ -200,10 +200,10 @@ function drawA(e) {
   }
   const y = photoH + 60 * s + Math.max(0, H - photoH - need) * 0.3;
   kit.textLayer(ctx);
-  if (image) photoNumber(e, no, photoH - (kit.creditLabel(slide.credit) ? 60 : 36) * s);
+  if (image) photoNumber(e, no, photoH - 60 * s); // 출처 줄 자리는 늘 비워 둠
   text.draw(y);
   kit.drawCredit(ctx, W, s, slide.credit, { bottom: photoH - 9 * s, m });
-  return { overflow: text.overflow || need > H * 0.7 + 1 };
+  return { overflow: text.overflow || 60 * s + text.h + bottom > H * 0.7 + 1 };
 }
 
 // ── B. 포인트 색 바탕 + 큰 번호 ─────────────────

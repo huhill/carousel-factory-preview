@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261224163610';
+import { isPixel } from './pixel.js?v=20261224164555';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,12 +10,12 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261224163610';
-import { contrastText } from './render.js?v=20261224163610';
-import { normalizeTypo, pickedStyle } from './lettering.js?v=20261224163610';
-import { readOrigin } from './compose.js?v=20261224163610';
-import { readIssues } from './fact-check.js?v=20261224163610';
-import { fontById } from './fonts.js?v=20261224163610';
+} from './config.js?v=20261224164555';
+import { contrastText } from './render.js?v=20261224164555';
+import { normalizeTypo, pickedStyle } from './lettering.js?v=20261224164555';
+import { readOrigin } from './compose.js?v=20261224164555';
+import { readIssues } from './fact-check.js?v=20261224164555';
+import { fontById } from './fonts.js?v=20261224164555';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';
@@ -204,7 +204,7 @@ export function slides() {
   const total = state.bodies.length + 2;
   // 큐레이션 항목끼리의 번호와 목차 (정리 장도 같은 목록을 씀)
   const itemBodies = state.bodies.filter((b) => isItemLayout(b.layout));
-  const items = itemBodies.map((b) => ({ ...b.item, image: b.image, focus: b.focus }));
+  const items = itemBodies.map((b) => ({ ...b.item, text: b.text, image: b.image, focus: b.focus }));
   const style = curationStyle();
   return [
     {
